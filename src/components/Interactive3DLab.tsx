@@ -1,6 +1,6 @@
 // src/components/Interactive3DLab.tsx
 // Visualizador 3D de Estudio Interactivo & Suite WebXR de CRUDA.
-// Incluye selector de fondos de contraste para el escenario 3D, sincronización con Modo Oscuro,
+// Incluye selector de escenarios fotográficos de fondo para dar contraste realista,
 // iluminación HDRI (RoomEnvironment), textura procedural de concreto y anclaje AR.
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -18,7 +18,7 @@ import {
   Play,
   Plus,
   Layers,
-  Palette,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { FINISH_COLORS } from '../data/catalogData';
 
@@ -48,53 +48,45 @@ interface Props {
   }) => void;
   onOpenAdminModal: () => void;
   whatsappPhone?: string;
-  isDarkMode?: boolean;
 }
 
 type LabMode = 'procedural-cylinder' | 'procedural-octagon' | 'procedural-cone' | 'stl-model';
 
-interface StudioBackgroundPreset {
+interface StudioSceneBackground {
   id: string;
   name: string;
-  swatch: string;
-  gradient: string;
+  subtitle: string;
+  imageUrl: string;
   isDark: boolean;
 }
 
-const STUDIO_BACKGROUNDS: StudioBackgroundPreset[] = [
+const STUDIO_SCENE_BACKGROUNDS: StudioSceneBackground[] = [
   {
-    id: 'light-studio',
-    name: 'Estudio Claro',
-    swatch: '#F2F2F2',
-    gradient: 'radial-gradient(circle at 50% 52%, #FFFFFF 0%, #F2F2F2 56%, #E2E2DD 100%)',
-    isDark: false,
-  },
-  {
-    id: 'warm-sand',
-    name: 'Arena Caliza',
-    swatch: '#E8E0D2',
-    gradient: 'radial-gradient(circle at 50% 52%, #FAF6EE 0%, #EAE2D3 56%, #D8CEBC 100%)',
-    isDark: false,
-  },
-  {
-    id: 'petrol-slate',
-    name: 'Pizarra Petróleo',
-    swatch: '#172A38',
-    gradient: 'radial-gradient(circle at 50% 50%, #263F52 0%, #172A38 58%, #0E1A24 100%)',
+    id: 'studio-dark',
+    name: 'Estudio Pizarra',
+    subtitle: 'Contraste oscuro para tonos claros',
+    imageUrl: '/bg-studio-dark.jpg',
     isDark: true,
   },
   {
-    id: 'dark-carbon',
-    name: 'Carbón Brutalista',
-    swatch: '#161818',
-    gradient: 'radial-gradient(circle at 50% 50%, #282B2B 0%, #161818 58%, #0C0D0D 100%)',
+    id: 'interior-warm',
+    name: 'Sala Travertino',
+    subtitle: 'Interior cálido luminoso',
+    imageUrl: '/bg-interior-warm.jpg',
+    isDark: false,
+  },
+  {
+    id: 'terrace-garden',
+    name: 'Terraza Jardín',
+    subtitle: 'Exterior madera y concreto',
+    imageUrl: '/bg-terrace-garden.jpg',
     isDark: true,
   },
   {
-    id: 'botanical-sage',
-    name: 'Bosque Botánico',
-    swatch: '#1F2A22',
-    gradient: 'radial-gradient(circle at 50% 50%, #314035 0%, #1F2A22 58%, #131A15 100%)',
+    id: 'loft-brick',
+    name: 'Loft Industrial',
+    subtitle: 'Ladrillo, acero y microcemento',
+    imageUrl: '/bg-loft-brick.jpg',
     isDark: true,
   },
 ];
@@ -104,17 +96,6 @@ const SCALE_SPECS: Record<'S' | 'M' | 'L', { dimensions: string; weight: string;
   M: { dimensions: 'Ø 26 × H 30 cm', weight: '8.2 kg', multiplier: 1.0 },
   L: { dimensions: 'Ø 34 × H 40 cm', weight: '14.5 kg', multiplier: 1.45 },
 };
-
-/**Determina si un color HEX es oscuro por luminancia relativa */
-function isHexDark(hex: string): boolean {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return false;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance < 0.5;
-}
 
 /** Genera texturas procedurales de microporosidad mineral para concreto arquitectónico. */
 function createConcreteTextures(): { bumpMap: THREE.CanvasTexture; roughnessMap: THREE.CanvasTexture } {
@@ -173,7 +154,6 @@ export const Interactive3DLab: React.FC<Props> = ({
   onAddCustomToCart,
   onOpenAdminModal,
   whatsappPhone = '573108204522',
-  isDarkMode = false,
 }) => {
   const [labMode, setLabMode] = useState<LabMode>(stlMateras.length > 0 ? 'stl-model' : 'procedural-cylinder');
   const [userPickedMode, setUserPickedMode] = useState<boolean>(false);
@@ -186,27 +166,12 @@ export const Interactive3DLab: React.FC<Props> = ({
   const [arGuide, setArGuide] = useState<string>('Apunta al suelo para detectar superficies y toca para anclar la matera');
   const [arFeedback, setArFeedback] = useState<string | null>(null);
 
-  // Estado del fondo de contraste del estudio 3D
-  const [bgPresetId, setBgPresetId] = useState<string>(isDarkMode ? 'petrol-slate' : 'light-studio');
-  const [customBgHex, setCustomBgHex] = useState<string>('#2C3B42');
+  // Escenario fotográfico de fondo seleccionado
+  const [selectedSceneId, setSelectedSceneId] = useState<string>('studio-dark');
+  const [customSceneUrl, setCustomSceneUrl] = useState<string | null>(null);
 
-  // Sincronizar con el toggle global de modo oscuro cuando el usuario lo cambia en el header
-  useEffect(() => {
-    setBgPresetId(isDarkMode ? 'petrol-slate' : 'light-studio');
-  }, [isDarkMode]);
-
-  const activeBgPreset = STUDIO_BACKGROUNDS.find((b) => b.id === bgPresetId);
-  const isStageDark = bgPresetId === 'custom' ? isHexDark(customBgHex) : Boolean(activeBgPreset?.isDark);
-  const stageBackgroundStyle =
-    bgPresetId === 'custom'
-      ? {
-          backgroundColor: customBgHex,
-          backgroundImage: `radial-gradient(circle at 50% 50%, rgba(255,255,255,0.12) 0%, ${customBgHex} 68%)`,
-        }
-      : {
-          backgroundColor: activeBgPreset?.swatch || '#F2F2F2',
-          backgroundImage: activeBgPreset?.gradient,
-        };
+  const activeScene = STUDIO_SCENE_BACKGROUNDS.find((s) => s.id === selectedSceneId) || STUDIO_SCENE_BACKGROUNDS[0];
+  const currentBgImageUrl = selectedSceneId === 'custom' && customSceneUrl ? customSceneUrl : activeScene.imageUrl;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const threeRef = useRef<{
@@ -292,7 +257,7 @@ export const Interactive3DLab: React.FC<Props> = ({
     controls.autoRotate = autoRotate;
     controls.autoRotateSpeed = 1.05;
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.85);
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.9);
     keyLight.position.set(1.8, 3.2, 2.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
@@ -318,7 +283,7 @@ export const Interactive3DLab: React.FC<Props> = ({
     scene.add(arGroup);
 
     const shadowPlaneGeo = new THREE.PlaneGeometry(2.5, 2.5);
-    const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.18 });
+    const shadowPlaneMat = new THREE.ShadowMaterial({ opacity: 0.24 });
     const shadowPlane = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
     shadowPlane.rotation.x = -Math.PI / 2;
     shadowPlane.position.y = -0.001;
@@ -332,9 +297,9 @@ export const Interactive3DLab: React.FC<Props> = ({
     const ctx = shadowCanvas.getContext('2d');
     if (ctx) {
       const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
-      grad.addColorStop(0, 'rgba(10, 16, 22, 0.42)');
-      grad.addColorStop(0.5, 'rgba(10, 16, 22, 0.15)');
-      grad.addColorStop(1, 'rgba(10, 16, 22, 0)');
+      grad.addColorStop(0, 'rgba(8, 12, 16, 0.55)');
+      grad.addColorStop(0.5, 'rgba(8, 12, 16, 0.22)');
+      grad.addColorStop(1, 'rgba(8, 12, 16, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 128, 128);
     }
@@ -646,6 +611,17 @@ export const Interactive3DLab: React.FC<Props> = ({
     }
   };
 
+  const handleCustomSceneUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setCustomSceneUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return url;
+    });
+    setSelectedSceneId('custom');
+  };
+
   const selectedStlObj = stlMateras.find((m) => m.archivoUrl === selectedStlUrl);
   const currentBasePrice =
     labMode === 'stl-model' && selectedStlObj && selectedStlObj.precio > 0
@@ -691,137 +667,142 @@ export const Interactive3DLab: React.FC<Props> = ({
     window.open(`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
-  // Clases adaptativas según si el fondo seleccionado en el visor 3D es claro u oscuro
-  const headingText = isStageDark ? 'text-[#F5F5F0]' : 'text-[#172A38]';
-  const subText = isStageDark ? 'text-[#B4C0C8]' : 'text-[#4A555E]';
-  const mutedText = isStageDark ? 'text-[#8FA0AB]' : 'text-[#6B7780]';
-  const dividerBorder = isStageDark ? 'border-white/15' : 'border-[#DCDCD6]';
-
   return (
     <section
       id="visualizador-3d"
-      className={`py-20 sm:py-24 transition-colors duration-500 border-y ${
-        isStageDark ? 'border-white/10 text-[#F5F5F0]' : 'border-[#E2E2DE] text-[#172A38]'
-      }`}
-      style={stageBackgroundStyle}
+      className="relative py-20 sm:py-24 bg-[#111313] text-[#F5F5F0] border-y border-white/10 overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Encabezado limpio + Selector de Fondo de Contraste */}
-        <div className="flex flex-col items-center text-center max-w-3xl mx-auto mb-10 sm:mb-14">
-          <div className={`inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] ${mutedText} mb-3`}>
+      {/* Imagen de Escenario de Fondo a pantalla completa con transición suave */}
+      <div
+        className="absolute inset-0 bg-cover bg-center transition-all duration-700"
+        style={{
+          backgroundImage: `url("${currentBgImageUrl}")`,
+        }}
+        aria-hidden="true"
+      />
+      {/* Viñeta lateral suave para que los paneles laterales sean 100% legibles y el centro quede despejado */}
+      <div
+        className="absolute inset-0 bg-gradient-to-r from-[#0D1114]/85 via-transparent to-[#0D1114]/85 pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-0 bg-gradient-to-b from-[#0D1114]/75 via-transparent to-[#0D1114]/80 pointer-events-none"
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Encabezado + Selector de Imágenes de Escenario (Ambientes de Contraste) */}
+        <div className="flex flex-col items-center text-center max-w-4xl mx-auto mb-10 sm:mb-12">
+          <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.25em] text-[#D5DFE5] mb-3">
             <Sparkles className="w-3.5 h-3.5 text-[#D95D24]" aria-hidden="true" />
             <span>Estudio 3D en Tiempo Real · Catálogo STL</span>
           </div>
-          <h2 className={`font-serif text-3xl sm:text-5xl tracking-tight ${headingText}`}>
-            MATERAS <span className={`font-light ${mutedText}`}>Adaptadas a tu espacio</span>
+          <h2 className="font-serif text-3xl sm:text-5xl tracking-tight text-white drop-shadow">
+            MATERAS <span className="font-light text-[#C4CFD6]">En tu ambiente</span>
           </h2>
 
-          {/* Barra de Selección de Fondo para dar Contraste */}
-          <div
-            className={`mt-6 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-full border backdrop-blur-md transition-colors ${
-              isStageDark
-                ? 'bg-black/30 border-white/15 text-[#E5ECEF]'
-                : 'bg-white/80 border-[#D4D4CE] text-[#172A38] shadow-sm'
-            }`}
-          >
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider mr-1">
-              <Palette className="w-3.5 h-3.5 text-[#D95D24]" />
-              <span>Fondo de contraste:</span>
-            </span>
+          {/* Galería de Miniaturas de Escenarios de Fondo */}
+          <div className="mt-6 w-full">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-[#C4CFD6] mb-3">
+              <ImageIcon className="w-3.5 h-3.5 text-[#D95D24]" />
+              <span>Selecciona un escenario de fondo para contrastar la matera:</span>
+            </div>
 
-            {STUDIO_BACKGROUNDS.map((bg) => {
-              const isSelected = bgPresetId === bg.id;
-              return (
-                <button
-                  key={bg.id}
-                  type="button"
-                  onClick={() => setBgPresetId(bg.id)}
-                  title={`Fondo: ${bg.name}`}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[10px] transition-all border ${
-                    isSelected
-                      ? isStageDark
-                        ? 'border-white bg-white/15 text-white font-semibold'
-                        : 'border-[#172A38] bg-[#172A38] text-white font-semibold'
-                      : isStageDark
-                      ? 'border-white/15 hover:border-white/40 text-[#C4CFD6]'
-                      : 'border-[#DCDCD6] hover:border-[#172A38]/50 text-[#4A555E]'
-                  }`}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full border border-black/20 shrink-0"
-                    style={{ backgroundColor: bg.swatch }}
-                  />
-                  <span className="hidden sm:inline">{bg.name}</span>
-                </button>
-              );
-            })}
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {STUDIO_SCENE_BACKGROUNDS.map((scene) => {
+                const isSelected = selectedSceneId === scene.id;
+                return (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    onClick={() => setSelectedSceneId(scene.id)}
+                    className={`group relative flex items-center gap-2.5 p-1.5 pr-3.5 rounded-lg border backdrop-blur-md transition-all text-left ${
+                      isSelected
+                        ? 'border-[#D95D24] bg-[#11161A]/90 ring-2 ring-[#D95D24]/40 shadow-lg scale-[1.02]'
+                        : 'border-white/20 bg-[#11161A]/65 hover:border-white/50 hover:bg-[#11161A]/85'
+                    }`}
+                  >
+                    <img
+                      src={scene.imageUrl}
+                      alt={scene.name}
+                      className="w-12 h-9 object-cover rounded border border-white/15 shrink-0"
+                    />
+                    <div>
+                      <span className="block font-mono text-[11px] font-semibold text-white leading-tight">
+                        {scene.name}
+                      </span>
+                      <span className="block font-sans text-[10px] text-[#A8B8C2] leading-tight">
+                        {scene.subtitle}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
 
-            {/* Selector de color libre de fondo */}
-            <label
-              title="Elegir color de fondo personalizado"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-mono text-[10px] cursor-pointer border transition-all ${
-                bgPresetId === 'custom'
-                  ? isStageDark
-                    ? 'border-white bg-white/15 text-white font-semibold'
-                    : 'border-[#172A38] bg-[#172A38] text-white font-semibold'
-                  : isStageDark
-                  ? 'border-white/15 hover:border-white/40 text-[#C4CFD6]'
-                  : 'border-[#DCDCD6] hover:border-[#172A38]/50 text-[#4A555E]'
-              }`}
-            >
-              <input
-                type="color"
-                value={customBgHex}
-                onChange={(e) => {
-                  setCustomBgHex(e.target.value);
-                  setBgPresetId('custom');
-                }}
-                className="w-3.5 h-3.5 rounded-full border-0 p-0 bg-transparent cursor-pointer"
-              />
-              <span>Libre</span>
-            </label>
+              {/* Opción para subir foto propia del cliente */}
+              <label
+                title="Sube una foto de tu sala o terraza para probar la matera"
+                className={`cursor-pointer flex items-center gap-2 px-3.5 py-2.5 rounded-lg border backdrop-blur-md transition-all ${
+                  selectedSceneId === 'custom'
+                    ? 'border-[#D95D24] bg-[#11161A]/90 ring-2 ring-[#D95D24]/40 text-white'
+                    : 'border-white/20 bg-[#11161A]/65 hover:border-white/50 text-[#D5DFE5]'
+                }`}
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCustomSceneUpload}
+                  className="hidden"
+                />
+                <Plus className="w-4 h-4 text-[#D95D24]" />
+                <div className="text-left">
+                  <span className="block font-mono text-[11px] font-semibold leading-tight">Tu Espacio</span>
+                  <span className="block font-sans text-[10px] text-[#A8B8C2] leading-tight">Subir foto</span>
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 
         {/* Composición en 3 columnas (Especificaciones | Visor 3D Flotante | Selector STL y Pigmentos) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
           {/* COLUMNA IZQUIERDA: Ficha Técnica y Escala (3 cols) */}
-          <div className="lg:col-span-3 space-y-6 order-2 lg:order-1">
+          <div className="lg:col-span-3 space-y-5 order-2 lg:order-1 bg-[#11161A]/80 backdrop-blur-md p-5 border border-white/15 rounded-lg shadow-xl">
             <div>
-              <span className={`font-mono text-[10px] uppercase tracking-[0.22em] ${mutedText} block mb-1`}>
+              <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#B6A17E] block mb-1">
                 {activeModelCode}
               </span>
-              <h3 className={`font-serif text-3xl sm:text-4xl font-bold leading-tight ${headingText}`}>
+              <h3 className="font-serif text-2xl sm:text-3xl font-bold leading-tight text-white">
                 {activeModelTitle}
               </h3>
-              <p className={`mt-3 text-xs sm:text-sm leading-relaxed font-light ${subText}`}>
+              <p className="mt-2.5 text-xs text-[#C4CFD6] leading-relaxed font-light">
                 {activeModelDescription}
               </p>
             </div>
 
             {/* Especificaciones apiladas estilo ficha industrial */}
-            <div className={`space-y-3 pt-4 border-t ${dividerBorder} text-xs`}>
+            <div className="space-y-2.5 pt-3 border-t border-white/15 text-xs">
               <div className="flex items-baseline justify-between gap-2">
-                <span className={`${mutedText} font-medium`}>Material</span>
-                <span className={`font-mono font-semibold ${headingText}`}>Concreto UHPC (&gt;65 MPa)</span>
+                <span className="text-[#9AA8B2] font-medium">Material</span>
+                <span className="font-mono font-semibold text-white">Concreto UHPC (&gt;65 MPa)</span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <span className={`${mutedText} font-medium`}>Dimensiones</span>
-                <span className={`font-mono font-semibold ${headingText}`}>{SCALE_SPECS[selectedScale].dimensions}</span>
+                <span className="text-[#9AA8B2] font-medium">Dimensiones</span>
+                <span className="font-mono font-semibold text-white">{SCALE_SPECS[selectedScale].dimensions}</span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <span className={`${mutedText} font-medium`}>Peso estimado</span>
-                <span className={`font-mono font-semibold ${headingText}`}>{SCALE_SPECS[selectedScale].weight}</span>
+                <span className="text-[#9AA8B2] font-medium">Peso estimado</span>
+                <span className="font-mono font-semibold text-white">{SCALE_SPECS[selectedScale].weight}</span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <span className={`${mutedText} font-medium`}>Drenaje</span>
-                <span className={`font-mono font-semibold ${headingText}`}>Orificio + tapón goma</span>
+                <span className="text-[#9AA8B2] font-medium">Drenaje</span>
+                <span className="font-mono font-semibold text-white">Orificio + tapón goma</span>
               </div>
             </div>
 
             {/* Selector de Escala S / M / L */}
-            <div className="pt-2">
-              <span className={`block font-mono text-[10px] uppercase tracking-widest ${mutedText} mb-2`}>
+            <div className="pt-1">
+              <span className="block font-mono text-[10px] uppercase tracking-widest text-[#9AA8B2] mb-2">
                 Escala de fabricación
               </span>
               <div className="grid grid-cols-3 gap-2">
@@ -832,12 +813,8 @@ export const Interactive3DLab: React.FC<Props> = ({
                     onClick={() => setSelectedScale(sz)}
                     className={`py-2 px-3 font-mono text-xs uppercase transition-all border ${
                       selectedScale === sz
-                        ? isStageDark
-                          ? 'border-white bg-white text-[#172A38] font-bold shadow-sm'
-                          : 'border-[#172A38] bg-[#172A38] text-white font-bold shadow-sm'
-                        : isStageDark
-                        ? 'border-white/20 bg-white/5 text-[#C4CFD6] hover:border-white'
-                        : 'border-[#D4D4CE] bg-white/70 text-[#4A555E] hover:border-[#172A38]'
+                        ? 'border-[#D95D24] bg-[#D95D24] text-white font-bold shadow-sm'
+                        : 'border-white/20 bg-white/5 text-[#C4CFD6] hover:border-white'
                     }`}
                   >
                     {sz}
@@ -847,18 +824,18 @@ export const Interactive3DLab: React.FC<Props> = ({
             </div>
 
             {/* Precio estimado */}
-            <div className={`pt-4 border-t ${dividerBorder}`}>
-              <span className={`block font-mono text-[10px] uppercase tracking-widest ${mutedText}`}>
+            <div className="pt-3 border-t border-white/15">
+              <span className="block font-mono text-[10px] uppercase tracking-widest text-[#9AA8B2]">
                 Precio estimado
               </span>
-              <div className={`mt-1 font-serif text-3xl font-bold ${headingText}`}>
+              <div className="mt-1 font-serif text-3xl font-bold text-white">
                 ${computedPrice.toLocaleString('es-CO')}{' '}
-                <span className={`text-xs font-mono font-normal ${mutedText}`}>COP</span>
+                <span className="text-xs font-mono font-normal text-[#B6A17E]">COP</span>
               </div>
             </div>
           </div>
 
-          {/* COLUMNA CENTRO: Visor 3D Flotante de Estudio (6 cols) */}
+          {/* COLUMNA CENTRO: Visor 3D Flotante sobre el Escenario Fotográfico (6 cols) */}
           <div className="lg:col-span-6 relative flex flex-col items-center order-1 lg:order-2">
             <div className="relative w-full h-[380px] sm:h-[480px] lg:h-[520px]">
               <canvas
@@ -868,27 +845,19 @@ export const Interactive3DLab: React.FC<Props> = ({
 
               {isLoadingStl && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="px-4 py-2 bg-white/90 backdrop-blur border border-[#DCDCD6] font-mono text-[11px] uppercase tracking-widest text-[#172A38] shadow-sm">
+                  <span className="px-4 py-2 bg-[#11161A]/90 backdrop-blur border border-white/20 font-mono text-[11px] uppercase tracking-widest text-white shadow-sm">
                     Cargando geometría .STL…
                   </span>
                 </div>
               )}
 
               {/* Controles flotantes minimalistas */}
-              <div
-                className={`absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 backdrop-blur-md px-3 py-1.5 rounded-full border shadow-sm ${
-                  isStageDark
-                    ? 'bg-black/45 border-white/20 text-white'
-                    : 'bg-white/85 border-[#DCDCD6] text-[#172A38]'
-                }`}
-              >
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-[#11161A]/85 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 text-white shadow-lg">
                 <button
                   type="button"
                   onClick={() => setAutoRotate((prev) => !prev)}
                   title={autoRotate ? 'Pausar rotación' : 'Activar rotación 360°'}
-                  className={`p-1.5 rounded-full transition-colors ${
-                    isStageDark ? 'text-white/80 hover:text-white hover:bg-white/10' : 'text-[#4A555E] hover:text-[#172A38] hover:bg-[#F2F2F2]'
-                  }`}
+                  className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"
                   aria-label={autoRotate ? 'Pausar rotación' : 'Activar rotación 360°'}
                 >
                   {autoRotate ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -906,24 +875,18 @@ export const Interactive3DLab: React.FC<Props> = ({
                     }
                   }}
                   title="Restablecer vista"
-                  className={`p-1.5 rounded-full transition-colors ${
-                    isStageDark ? 'text-white/80 hover:text-white hover:bg-white/10' : 'text-[#4A555E] hover:text-[#172A38] hover:bg-[#F2F2F2]'
-                  }`}
+                  className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"
                   aria-label="Restablecer posición de cámara"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
 
-                <span className={`h-3.5 w-px ${isStageDark ? 'bg-white/20' : 'bg-[#DCDCD6]'}`} aria-hidden="true" />
+                <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
 
                 <button
                   type="button"
                   onClick={startWebXR}
-                  className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-wider font-semibold flex items-center gap-1.5 transition-colors ${
-                    isStageDark
-                      ? 'bg-[#D95D24] hover:bg-[#BF4E1B] text-white'
-                      : 'bg-[#172A38] hover:bg-[#2C3B42] text-white'
-                  }`}
+                  className="px-3 py-1 rounded-full bg-[#D95D24] hover:bg-[#BF4E1B] text-white font-mono text-[10px] uppercase tracking-wider font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Camera className="w-3 h-3" aria-hidden="true" />
                   <span>Ver en AR</span>
@@ -931,18 +894,18 @@ export const Interactive3DLab: React.FC<Props> = ({
               </div>
             </div>
 
-            <p className={`mt-2 text-center text-[11px] italic ${mutedText}`}>
-              *Arrastra 360° para inspeccionar el relieve. Cambia el fondo arriba para contrastar tonos claros u oscuros.
+            <p className="mt-2 text-center text-[11px] italic text-[#D5DFE5] drop-shadow">
+              *Arrastra 360° para rotar la matera o cambia la imagen de escenario arriba para evaluar el contraste.
             </p>
           </div>
 
           {/* COLUMNA DERECHA: Selector de Modelos .STL y Pigmentos (3 cols) */}
-          <div className="lg:col-span-3 space-y-6 order-3">
+          <div className="lg:col-span-3 space-y-5 order-3 bg-[#11161A]/80 backdrop-blur-md p-5 border border-white/15 rounded-lg shadow-xl">
             {/* 1. Selector de Modelos .STL subidos */}
             <div>
               <div className="flex items-center justify-between mb-2.5">
-                <span className={`font-mono text-[10px] uppercase tracking-[0.2em] ${mutedText} flex items-center gap-1.5`}>
-                  <Layers className={`w-3.5 h-3.5 ${headingText}`} />
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#9AA8B2] flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-[#B6A17E]" />
                   Modelos .STL ({stlMateras.length})
                 </span>
                 <button
@@ -955,7 +918,7 @@ export const Interactive3DLab: React.FC<Props> = ({
                 </button>
               </div>
 
-              <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
                 {stlMateras.map((m) => {
                   const isActive = labMode === 'stl-model' && selectedStlUrl === m.archivoUrl;
                   return (
@@ -969,16 +932,12 @@ export const Interactive3DLab: React.FC<Props> = ({
                       }}
                       className={`w-full text-left py-2 px-3 border-l-2 transition-all flex items-center justify-between gap-2 ${
                         isActive
-                          ? isStageDark
-                            ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
-                            : 'border-[#172A38] bg-white shadow-sm text-[#172A38] font-semibold'
-                          : isStageDark
-                          ? 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
-                          : 'border-transparent hover:border-[#B8C0C5] text-[#5C6B73] hover:text-[#172A38] hover:bg-white/50'
+                          ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
+                          : 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
                       }`}
                     >
                       <span className="text-xs truncate">{m.nombre}</span>
-                      <span className={`font-mono text-[10px] shrink-0 ${mutedText}`}>
+                      <span className="font-mono text-[10px] shrink-0 text-[#9AA8B2]">
                         ${Math.round(m.precio / 1000)}k
                       </span>
                     </button>
@@ -1001,12 +960,8 @@ export const Interactive3DLab: React.FC<Props> = ({
                       }}
                       className={`w-full text-left py-1.5 px-3 border-l-2 transition-all text-xs ${
                         isActive
-                          ? isStageDark
-                            ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
-                            : 'border-[#172A38] bg-white shadow-sm text-[#172A38] font-semibold'
-                          : isStageDark
-                          ? 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
-                          : 'border-transparent hover:border-[#B8C0C5] text-[#6B7780] hover:text-[#172A38] hover:bg-white/50'
+                          ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
+                          : 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
                       }`}
                     >
                       {proc.label}
@@ -1016,9 +971,9 @@ export const Interactive3DLab: React.FC<Props> = ({
               </div>
             </div>
 
-            {/* 2. Selector vertical de pigmentos estilo Patriot */}
-            <div className={`pt-4 border-t ${dividerBorder}`}>
-              <span className={`block font-mono text-[10px] uppercase tracking-[0.2em] ${mutedText} mb-3`}>
+            {/* 2. Selector vertical de pigmentos */}
+            <div className="pt-3 border-t border-white/15">
+              <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-[#9AA8B2] mb-2.5">
                 Pigmento Mineral
               </span>
 
@@ -1039,18 +994,16 @@ export const Interactive3DLab: React.FC<Props> = ({
                         <span
                           className={`w-4 h-4 rounded-full border transition-transform ${
                             isSelected
-                              ? isStageDark
-                                ? 'border-white scale-110 ring-2 ring-white/30'
-                                : 'border-[#172A38] scale-110 ring-2 ring-[#172A38]/20'
-                              : 'border-black/25'
+                              ? 'border-white scale-110 ring-2 ring-white/30'
+                              : 'border-white/25'
                           }`}
                           style={{ backgroundColor: c.hex }}
                         />
                         <span
                           className={`text-xs transition-colors ${
                             isSelected
-                              ? `font-bold ${headingText}`
-                              : `${subText} group-hover:${headingText}`
+                              ? 'font-bold text-white'
+                              : 'text-[#B4C0C8] group-hover:text-white'
                           }`}
                         >
                           {c.name}
@@ -1059,10 +1012,8 @@ export const Interactive3DLab: React.FC<Props> = ({
                       <span
                         className={`h-[2px] transition-all ${
                           isSelected
-                            ? isStageDark
-                              ? 'w-7 bg-[#D95D24]'
-                              : 'w-7 bg-[#172A38]'
-                            : 'w-0 bg-transparent group-hover:w-3 group-hover:bg-current'
+                            ? 'w-7 bg-[#D95D24]'
+                            : 'w-0 bg-transparent group-hover:w-3 group-hover:bg-white/40'
                         }`}
                       />
                     </button>
@@ -1070,8 +1021,8 @@ export const Interactive3DLab: React.FC<Props> = ({
                 })}
               </div>
 
-              <div className={`mt-3 flex items-center justify-between text-xs pt-2 border-t ${dividerBorder}`}>
-                <span className={`font-mono text-[10px] uppercase ${mutedText}`}>Tono personalizado:</span>
+              <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-white/15">
+                <span className="font-mono text-[10px] uppercase text-[#9AA8B2]">Tono personalizado:</span>
                 <input
                   type="color"
                   value={activeColor}
@@ -1079,7 +1030,7 @@ export const Interactive3DLab: React.FC<Props> = ({
                     setActiveColor(e.target.value);
                     setActiveFinishName(`Tono Personalizado ${e.target.value.toUpperCase()}`);
                   }}
-                  className="w-6 h-6 bg-transparent border border-[#C8C8C2] rounded cursor-pointer"
+                  className="w-6 h-6 bg-transparent border border-white/30 rounded cursor-pointer"
                   title="Elegir tono personalizado"
                 />
               </div>
@@ -1088,16 +1039,14 @@ export const Interactive3DLab: React.FC<Props> = ({
             {arFeedback && (
               <div
                 role="status"
-                className={`p-3 border text-[11px] font-mono ${
-                  isStageDark ? 'bg-black/40 border-white/20 text-white' : 'bg-white border-[#172A38]/20 text-[#172A38]'
-                }`}
+                className="p-3 border bg-black/50 border-white/20 text-white text-[11px] font-mono"
               >
                 {arFeedback}
               </div>
             )}
 
             {/* Botones de Acción */}
-            <div className="pt-2 space-y-2">
+            <div className="pt-1 space-y-2">
               <button
                 type="button"
                 onClick={() =>
@@ -1120,11 +1069,7 @@ export const Interactive3DLab: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handleOrderWhatsApp}
-                className={`w-full py-2.5 px-4 border font-mono text-[11px] uppercase tracking-widest font-semibold flex items-center justify-center gap-2 transition-colors ${
-                  isStageDark
-                    ? 'bg-transparent hover:bg-white text-white hover:text-[#172A38] border-white/40'
-                    : 'bg-white hover:bg-[#172A38] text-[#172A38] hover:text-white border-[#172A38]'
-                }`}
+                className="w-full py-2.5 px-4 border bg-transparent hover:bg-white text-white hover:text-[#172A38] border-white/40 font-mono text-[11px] uppercase tracking-widest font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Cotizar por WhatsApp</span>

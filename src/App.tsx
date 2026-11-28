@@ -17,8 +17,6 @@ import {
   ShieldCheck,
   Truck,
   ArrowRight,
-  Moon,
-  Sun,
 } from 'lucide-react';
 import {
   PERMANENT_COLLECTION,
@@ -166,23 +164,6 @@ export function App() {
 
   // ─── Chat Lateral IA (n8n + Gemini + Postgres) ────────────────────────────
   const [isAiChatOpen, setIsAiChatOpen] = useState<boolean>(false);
-
-  // ─── Modo Oscuro Global ───────────────────────────────────────────────────
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('cruda_dark_mode') === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('cruda_dark_mode', String(isDarkMode));
-    } catch {
-      // ignore storage errors
-    }
-  }, [isDarkMode]);
 
   // Feedback Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -587,74 +568,48 @@ Dirección: ${customerForm.address || 'Por definir'}
   };
 
   return (
-    <div
-      className={`min-h-screen font-sans selection:bg-[#B6A17E]/30 flex flex-col transition-colors duration-300 ${
-        isDarkMode ? 'dark-theme bg-[#111313] text-[#F1F0EB]' : 'bg-[#FDFCFA] text-[#191B1B]'
-      }`}
-    >
+    <div className="min-h-screen dark-theme bg-[#111313] text-[#F1F0EB] font-sans selection:bg-[#B6A17E]/30 flex flex-col">
       {/* ═══════════════════════════════════════════════════════════════════════
-          1. HEADER & NAVEGACIÓN SENCILLA
+          1. HEADER & NAVEGACIÓN SENCILLA (Tema Oscuro Permanente)
          ═══════════════════════════════════════════════════════════════════════ */}
-      <header
-        className={`sticky top-0 z-40 backdrop-blur-md border-b transition-colors duration-300 ${
-          isDarkMode ? 'bg-[#111313]/90 border-[#292B2B]' : 'bg-[#FDFCFA]/90 border-[#EAE5DC]'
-        }`}
-      >
+      <header className="sticky top-0 z-40 bg-[#111313]/90 backdrop-blur-md border-b border-[#292B2B]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
           {/* Logotipo CRUDA */}
           <a href="#" className="flex items-center gap-3 group">
-            <span
-              className={`font-serif text-2xl tracking-[0.24em] font-bold group-hover:text-[#B6A17E] transition-colors ${
-                isDarkMode ? 'text-[#F1F0EB]' : 'text-[#111313]'
-              }`}
-            >
+            <span className="font-serif text-2xl tracking-[0.24em] font-bold text-[#F1F0EB] group-hover:text-[#B6A17E] transition-colors">
               CRUDA
             </span>
-            <span
-              className={`hidden sm:inline-block font-mono text-[9px] uppercase tracking-widest pl-3 border-l ${
-                isDarkMode ? 'text-[#A7A7A2] border-[#292B2B]' : 'text-[#8C8C87] border-[#EAE5DC]'
-              }`}
-            >
+            <span className="hidden sm:inline-block font-mono text-[9px] uppercase tracking-widest text-[#A7A7A2] pl-3 border-l border-[#292B2B]">
               Objetos en Concreto
             </span>
           </a>
 
           {/* Menú de Navegación Compacto */}
-          <nav
-            className={`hidden md:flex items-center space-x-8 font-mono text-xs uppercase tracking-wider ${
-              isDarkMode ? 'text-[#A7A7A2]' : 'text-[#5C5C57]'
-            }`}
-          >
-            <a href="#coleccion" className={`transition-colors ${isDarkMode ? 'hover:text-white' : 'hover:text-[#111313]'}`}>
+          <nav className="hidden md:flex items-center space-x-8 font-mono text-xs uppercase tracking-wider text-[#A7A7A2]">
+            <a href="#coleccion" className="hover:text-white transition-colors">
               Colección
             </a>
             <a
               href="#visualizador-3d"
-              className={`transition-colors flex items-center gap-1.5 text-[#B6A17E] ${
-                isDarkMode ? 'hover:text-white' : 'hover:text-[#111313]'
-              }`}
+              className="hover:text-white transition-colors flex items-center gap-1.5 text-[#B6A17E]"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Visualizador 3D</span>
             </a>
-            <a href="#fabricacion" className={`transition-colors ${isDarkMode ? 'hover:text-white' : 'hover:text-[#111313]'}`}>
+            <a href="#fabricacion" className="hover:text-white transition-colors">
               Fabricación
             </a>
-            <a href="#contacto" className={`transition-colors ${isDarkMode ? 'hover:text-white' : 'hover:text-[#111313]'}`}>
+            <a href="#contacto" className="hover:text-white transition-colors">
               Contacto
             </a>
           </nav>
 
-          {/* Acciones Rápidas (incluye Modo Oscuro en la esquina superior derecha) */}
+          {/* Acciones Rápidas */}
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setIsAiChatOpen(true)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 border font-mono text-[11px] uppercase tracking-wider transition-colors ${
-                isDarkMode
-                  ? 'border-[#3A3D3D] bg-[#1A1D1D] text-[#F1F0EB] hover:bg-[#B6A17E] hover:text-[#111313]'
-                  : 'border-[#111313] bg-[#FAF8F5] hover:bg-[#111313] hover:text-[#FDFCFA] text-[#111313]'
-              }`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#3A3D3D] bg-[#1A1D1D] text-[#F1F0EB] hover:bg-[#B6A17E] hover:text-[#111313] font-mono text-[11px] uppercase tracking-wider transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#B6A17E]" />
               <span className="hidden sm:inline">Asesor IA</span>
@@ -664,42 +619,18 @@ Dirección: ${customerForm.address || 'Por definir'}
               href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent('Hola CRUDA, deseo información sobre sus materas de concreto.')}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 border font-mono text-[11px] uppercase tracking-wider transition-colors ${
-                isDarkMode
-                  ? 'border-[#292B2B] hover:border-[#B6A17E] text-[#F1F0EB]'
-                  : 'border-[#EAE5DC] hover:border-[#111313] text-[#191B1B]'
-              }`}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#292B2B] hover:border-[#B6A17E] text-[#F1F0EB] font-mono text-[11px] uppercase tracking-wider transition-colors"
             >
               <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
               <span>WhatsApp</span>
             </a>
-
-            {/* Botón de Modo Oscuro / Claro */}
-            <button
-              type="button"
-              onClick={() => setIsDarkMode((prev) => !prev)}
-              title={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              aria-label={isDarkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-2 border font-mono text-[10px] uppercase tracking-wider transition-colors ${
-                isDarkMode
-                  ? 'border-[#B6A17E]/50 bg-[#1F2222] text-[#B6A17E] hover:bg-[#292D2D]'
-                  : 'border-[#EAE5DC] bg-[#FAF8F5] text-[#191B1B] hover:border-[#111313]'
-              }`}
-            >
-              {isDarkMode ? <Sun className="w-4 h-4 text-[#B6A17E]" /> : <Moon className="w-4 h-4 text-[#172A38]" />}
-              <span className="hidden lg:inline">{isDarkMode ? 'Claro' : 'Oscuro'}</span>
-            </button>
 
             <button
               onClick={() => {
                 setCheckoutStep('cart');
                 cartDialogRef.current?.showModal();
               }}
-              className={`relative p-2.5 border transition-colors ${
-                isDarkMode
-                  ? 'border-[#B6A17E] bg-[#B6A17E] text-[#111313] hover:bg-[#C7B390]'
-                  : 'border-[#191B1B] bg-[#191B1B] text-[#FDFCFA] hover:bg-[#303333]'
-              }`}
+              className="relative p-2.5 border border-[#B6A17E] bg-[#B6A17E] text-[#111313] hover:bg-[#C7B390] transition-colors"
               aria-label="Abrir carrito de compras"
             >
               <ShoppingBag className="w-4 h-4" />
@@ -891,7 +822,6 @@ Dirección: ${customerForm.address || 'Por definir'}
           selectedStlUrl={selectedStlUrl}
           onSelectStlUrl={setSelectedStlUrl}
           onOpenAdminModal={() => adminDialogRef.current?.showModal()}
-          isDarkMode={isDarkMode}
           onAddCustomToCart={(customItem) => {
             addToCart({
               productId: `custom-${Date.now()}`,
