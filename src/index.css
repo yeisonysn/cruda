@@ -115,3 +115,49 @@
       linear-gradient(to bottom, rgba(167, 167, 162, 0.14) 1px, transparent 1px);
   }
 }
+
+/* ─── Global Dark Mode Overrides (.dark-theme) ─── */
+.dark-theme #coleccion,
+.dark-theme #contacto {
+  background-color: #111313 !important;
+  color: #F1F0EB !important;
+}
+
+.dark-theme #fabricacion,
+.dark-theme footer {
+  background-color: #16191A !important;
+  border-color: #292B2B !important;
+  color: #A7A7A2 !important;
+}
+
+.dark-theme #coleccion h2,
+.dark-theme #coleccion h3,
+.dark-theme #fabricacion h2,
+.dark-theme #fabricacion h3,
+.dark-theme #contacto h2,
+.dark-theme #contacto h3,
+.dark-theme footer .font-serif {
+  color: #F1F0EB !important;
+}
+
+.dark-theme #coleccion article,
+.dark-theme #fabricacion .grid > div,
+.dark-theme #contacto form,
+.dark-theme #contacto .lg\:col-span-6.bg-\[\#FAF8F5\] {
+  background-color: #181B1C !important;
+  border-color: #2A2E30 !important;
+  color: #E2E0D8 !important;
+}
+
+.dark-theme #coleccion article:hover {
+  border-color: #B6A17E !important;
+}
+
+.dark-theme #coleccion input,
+.dark-theme #contacto input,
+.dark-theme #contacto textarea {
+  background-color: #111313 !important;
+  border-color: #2E3335 !important;
+  color: #F1F0EB !important;
+}
+
