@@ -17,6 +17,8 @@ import {
   ShieldCheck,
   Truck,
   ArrowRight,
+  Image as ImageIcon,
+  Eye,
 } from 'lucide-react';
 import {
   PERMANENT_COLLECTION,
@@ -157,10 +159,16 @@ export function App() {
   const [modelPrice, setModelPrice] = useState<string>('185000');
   const [modelDesc, setModelDesc] = useState<string>('');
   const [stlFile, setStlFile] = useState<File | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [uploadStatus, setUploadStatus] = useState<{ text: string; error: boolean } | null>(null);
   const [isUploadingStl, setIsUploadingStl] = useState<boolean>(false);
+  const [isDeletingAllStls, setIsDeletingAllStls] = useState<boolean>(false);
+  const [lastCreatedMateraId, setLastCreatedMateraId] = useState<string | null>(null);
   const [adminOrders, setAdminOrders] = useState<OrderResponse[]>([]);
   const adminDialogRef = useRef<HTMLDialogElement>(null);
+  const stlInputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   // ─── Chat Lateral IA (n8n + Gemini + Postgres) ────────────────────────────
   const [isAiChatOpen, setIsAiChatOpen] = useState<boolean>(false);
@@ -256,6 +264,7 @@ export function App() {
       leadTimeDays: 10,
       geometryType: 'stl' as const,
       stlUrl: stl.archivoUrl,
+      imageUrl: stl.imagenUrl,
       defaultColorHex: stl.color || '#A7A7A2',
       drainageIncluded: true,
       indoorOutdoor: 'Todo Clima (Sellado Hidrófugo)',
@@ -492,17 +501,48 @@ Dirección: ${customerForm.address || 'Por definir'}
     }
   };
 
-  // Subir STL en Admin
+  // Subir Foto + STL en Admin y crear ficha visual
+  const handlePhotoFileChange = (file: File | null) => {
+    if (photoPreviewUrl) {
+      URL.revokeObjectURL(photoPreviewUrl);
+    }
+    setPhotoFile(file);
+    setPhotoPreviewUrl(file ? URL.createObjectURL(file) : null);
+  };
+
   const handleUploadStl = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stlFile || !adminToken) return;
 
     setIsUploadingStl(true);
-    setUploadStatus({ text: 'Subiendo archivo STL...', error: false });
+    setLastCreatedMateraId(null);
+    setUploadStatus({ text: 'Subiendo foto de presentación y archivo STL...', error: false });
+
+    const createLocalFallback = () => {
+      const localStlUrl = URL.createObjectURL(stlFile);
+      const localImgUrl = photoFile ? URL.createObjectURL(photoFile) : undefined;
+      const fallbackMatera: ServerStlMatera = {
+        id: `mat-${Date.now()}`,
+        nombre: modelName.trim(),
+        descripcion: modelDesc.trim() || 'Pieza escultórica con presentación fotográfica y visualización 3D STL.',
+        precio: Number(modelPrice) || 185000,
+        archivo: stlFile.name,
+        archivoUrl: localStlUrl,
+        imagen: photoFile?.name,
+        imagenUrl: localImgUrl,
+        creadoEn: new Date().toISOString(),
+      };
+      setStlMateras((prev) => [...prev, fallbackMatera]);
+      setSelectedStlUrl(localStlUrl);
+      setLastCreatedMateraId(fallbackMatera.id);
+    };
 
     try {
       const fd = new FormData();
       fd.append('stl', stlFile);
+      if (photoFile) {
+        fd.append('foto', photoFile);
+      }
       fd.append('nombre', modelName.trim());
       fd.append('precio', modelPrice);
       fd.append('descripcion', modelDesc.trim());
@@ -518,54 +558,44 @@ Dirección: ${customerForm.address || 'Por definir'}
         if (data.matera) {
           setStlMateras((prev) => [...prev, data.matera]);
           setSelectedStlUrl(data.matera.archivoUrl);
+          setLastCreatedMateraId(data.matera.id);
         } else {
           await loadServerStlMateras();
         }
       } else {
-        // Fallback con ObjectURL local para previsualización 3D inmediata en entornos serverless efímeros
-        const localBlobUrl = URL.createObjectURL(stlFile);
-        const fallbackMatera: ServerStlMatera = {
-          id: `mat-${Date.now()}`,
-          nombre: modelName.trim(),
-          descripcion: modelDesc.trim(),
-          precio: Number(modelPrice) || 185000,
-          archivo: stlFile.name,
-          archivoUrl: localBlobUrl,
-          creadoEn: new Date().toISOString(),
-        };
-        setStlMateras((prev) => [...prev, fallbackMatera]);
-        setSelectedStlUrl(localBlobUrl);
+        createLocalFallback();
       }
 
-      setUploadStatus({ text: `¡Modelo "${modelName}" cargado y listo en el Visualizador 3D!`, error: false });
+      setUploadStatus({
+        text: `¡"${modelName.trim()}" creado con nueva interfaz Foto + 3D STL!`,
+        error: false,
+      });
       setModelName('');
       setModelDesc('');
       setStlFile(null);
-      showToast('Nuevo archivo STL disponible en catálogo');
+      handlePhotoFileChange(null);
+      if (stlInputRef.current) stlInputRef.current.value = '';
+      if (photoInputRef.current) photoInputRef.current.value = '';
+      showToast('Nueva pieza Foto + STL lista en el catálogo');
     } catch {
-      const localBlobUrl = URL.createObjectURL(stlFile);
-      const fallbackMatera: ServerStlMatera = {
-        id: `mat-${Date.now()}`,
-        nombre: modelName.trim(),
-        descripcion: modelDesc.trim(),
-        precio: Number(modelPrice) || 185000,
-        archivo: stlFile.name,
-        archivoUrl: localBlobUrl,
-        creadoEn: new Date().toISOString(),
-      };
-      setStlMateras((prev) => [...prev, fallbackMatera]);
-      setSelectedStlUrl(localBlobUrl);
-      setUploadStatus({ text: `¡Modelo "${modelName}" disponible en el Visualizador 3D!`, error: false });
+      createLocalFallback();
+      setUploadStatus({
+        text: `¡"${modelName.trim()}" creado con nueva interfaz Foto + 3D STL!`,
+        error: false,
+      });
       setModelName('');
       setModelDesc('');
       setStlFile(null);
-      showToast('Nuevo archivo STL disponible en catálogo');
+      handlePhotoFileChange(null);
+      if (stlInputRef.current) stlInputRef.current.value = '';
+      if (photoInputRef.current) photoInputRef.current.value = '';
+      showToast('Nueva pieza Foto + STL lista en el catálogo');
     } finally {
       setIsUploadingStl(false);
     }
   };
 
-  // Eliminar STL
+  // Eliminar un STL individual
   const handleDeleteStl = async (id: string, nombre: string) => {
     if (!confirm(`¿Eliminar la matera "${nombre}"?`) || !adminToken) return;
     try {
@@ -574,11 +604,44 @@ Dirección: ${customerForm.address || 'Por definir'}
         headers: { Authorization: `Bearer ${adminToken}` },
       });
       if (res.ok) {
+        setStlMateras((prev) => prev.filter((m) => m.id !== id));
         showToast(`Matera "${nombre}" eliminada.`);
-        await loadServerStlMateras();
+      } else {
+        setStlMateras((prev) => prev.filter((m) => m.id !== id));
+        showToast(`Matera "${nombre}" eliminada de la sesión.`);
       }
-    } catch (err) {
-      alert('Error eliminando modelo');
+    } catch {
+      setStlMateras((prev) => prev.filter((m) => m.id !== id));
+      showToast(`Matera "${nombre}" eliminada.`);
+    }
+  };
+
+  // Eliminar TODOS los STLs subidos
+  const handleDeleteAllStls = async () => {
+    if (stlMateras.length === 0 || !adminToken) return;
+    if (
+      !confirm(
+        `¿Seguro que deseas eliminar TODOS los ${stlMateras.length} modelos STL subidos? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+
+    setIsDeletingAllStls(true);
+    try {
+      await fetch('/api/materas', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+    } catch {
+      // Continuar limpiando el estado local si el servidor no responde
+    } finally {
+      setStlMateras([]);
+      setSelectedStlUrl('');
+      setLastCreatedMateraId(null);
+      setUploadStatus({ text: 'Todos los modelos STL fueron eliminados.', error: false });
+      showToast('Todos los modelos STL fueron eliminados');
+      setIsDeletingAllStls(false);
     }
   };
 
@@ -835,16 +898,31 @@ Dirección: ${customerForm.address || 'Por definir'}
                     onClick={() => openProductDetail(product)}
                     className="group border border-[#2A2E30] bg-[#181B1C] p-5 flex flex-col justify-between cursor-pointer hover:border-[#B6A17E] transition-all hover:shadow-lg"
                   >
-                    {/* Visual de Producto */}
+                    {/* Visual de Producto: Foto de Presentación (si existe) o Render Arquitectónico */}
                     <div className="w-full aspect-[4/3] bg-[#EAE5DC]/15 border border-[#2A2E30] mb-5 overflow-hidden relative flex items-center justify-center">
-                      <ArchitecturalRender
-                        geometryType={product.geometryType}
-                        colorHex={product.defaultColorHex}
-                        stlUrl={product.stlUrl}
-                        referenceCode={product.reference}
-                        dimensionsLabel={primaryVariant?.dimensions}
-                        showTechnicalLines={false}
-                      />
+                      {product.imageUrl ? (
+                        <>
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#111313]/55 via-transparent to-transparent pointer-events-none" />
+                          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-widest text-[#111313] bg-[#B6A17E] px-2 py-0.5 font-semibold shadow-sm">
+                            <Box className="w-2.5 h-2.5" />
+                            <span>3D STL</span>
+                          </span>
+                        </>
+                      ) : (
+                        <ArchitecturalRender
+                          geometryType={product.geometryType}
+                          colorHex={product.defaultColorHex}
+                          stlUrl={product.stlUrl}
+                          referenceCode={product.reference}
+                          dimensionsLabel={primaryVariant?.dimensions}
+                          showTechnicalLines={false}
+                        />
+                      )}
                       <span className="absolute top-2.5 left-2.5 font-mono text-[9px] uppercase tracking-widest text-[#F1F0EB] bg-[#111313]/85 px-2 py-0.5 border border-[#2E3335]">
                         {product.reference}
                       </span>
@@ -1108,77 +1186,152 @@ Dirección: ${customerForm.address || 'Por definir'}
       </footer>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          MODAL 1: DETALLE DE PRODUCTO CON VISOR 3D INTEGRADO
+          MODAL 1: NUEVA INTERFAZ DE PRODUCTO — FOTO DE PRESENTACIÓN + VISOR 3D STL
          ═══════════════════════════════════════════════════════════════════════ */}
       <dialog
         ref={productDialogRef}
-        className="w-full max-w-4xl bg-[#FDFCFA] text-[#191B1B] border border-[#111313] p-0 shadow-2xl m-auto"
+        className="w-full max-w-5xl bg-[#FDFCFA] text-[#191B1B] border border-[#111313] p-0 shadow-2xl m-auto"
       >
         {activeProduct && (
-          <div className="grid grid-cols-1 md:grid-cols-12 max-h-[90vh] overflow-y-auto">
-            {/* Columna Izquierda: Alternar entre Plano Arquitectónico y 3D Interactivo */}
-            <div className="md:col-span-6 min-h-[340px] sm:min-h-[420px] bg-[#FAF8F5] border-b md:border-b-0 md:border-r border-[#EAE5DC] flex flex-col justify-between relative">
-              {/* Switch de Modo Visual */}
-              <div className="p-3 flex items-center justify-between z-10">
-                <div className="inline-flex p-0.5 bg-[#EAE5DC]/60 border border-[#D5C8B5]">
+          <div className="grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto">
+            {/* Columna Izquierda: Galería Editorial (Foto de Presentación + Visualización 3D STL) */}
+            <div className="md:col-span-7 min-h-[380px] sm:min-h-[480px] bg-[#141718] border-b md:border-b-0 md:border-r border-[#292B2B] flex flex-col justify-between relative text-[#F1F0EB]">
+              {/* Barra Superior: Switch limpio Foto vs 3D */}
+              <div className="p-3.5 flex items-center justify-between gap-2 z-10 border-b border-[#242829] bg-[#111313]/90 backdrop-blur-sm">
+                <div className="inline-flex p-0.5 bg-[#1C2021] border border-[#2E3335]">
                   <button
                     type="button"
                     onClick={() => setModalViewMode('render')}
-                    className={`px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                    className={`px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
                       modalViewMode === 'render'
-                        ? 'bg-[#111313] text-[#FDFCFA]'
-                        : 'text-[#5C5C57] hover:text-[#111313]'
+                        ? 'bg-[#F1F0EB] text-[#111313] font-semibold'
+                        : 'text-[#A7A7A2] hover:text-white'
                     }`}
                   >
-                    Plano Arquitectónico
+                    <ImageIcon className="w-3 h-3" />
+                    <span>{activeProduct.imageUrl ? 'Foto de Presentación' : 'Plano Arquitectónico'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setModalViewMode('3d')}
-                    className={`px-3 py-1 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1 transition-colors ${
+                    className={`px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
                       modalViewMode === '3d'
-                        ? 'bg-[#111313] text-[#FDFCFA]'
-                        : 'text-[#5C5C57] hover:text-[#111313]'
+                        ? 'bg-[#B6A17E] text-[#111313] font-semibold'
+                        : 'text-[#A7A7A2] hover:text-white'
                     }`}
                   >
-                    <Box className="w-3 h-3 text-[#B6A17E]" />
-                    <span>3D Interactivo</span>
+                    <Box className="w-3 h-3" />
+                    <span>Visualización 3D{activeProduct.stlUrl ? ' (.STL)' : ''}</span>
                   </button>
                 </div>
+
+                <span className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-widest text-[#B6A17E]">
+                  {activeProduct.reference}
+                </span>
               </div>
 
-              {/* Render 2D o Visor 3D Three.js */}
-              <div className="flex-1 relative flex items-center justify-center p-4">
+              {/* Escenario Principal: Foto Real o Visor 3D Interactivo */}
+              <div className="flex-1 relative flex items-center justify-center overflow-hidden min-h-[300px] sm:min-h-[360px]">
                 {modalViewMode === 'render' ? (
-                  <ArchitecturalRender
-                    geometryType={activeProduct.geometryType}
-                    colorHex={modalFinish.hex}
-                    stlUrl={activeProduct.stlUrl}
-                    referenceCode={activeProduct.reference}
-                    dimensionsLabel={activeVariant?.dimensions}
-                    showTechnicalLines={true}
-                  />
+                  activeProduct.imageUrl ? (
+                    <div className="relative w-full h-full flex items-center justify-center bg-[#0F1112]">
+                      <img
+                        src={activeProduct.imageUrl}
+                        alt={activeProduct.name}
+                        className="w-full h-full object-cover max-h-[460px]"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#111313]/75 via-transparent to-transparent pointer-events-none" />
+                      <button
+                        type="button"
+                        onClick={() => setModalViewMode('3d')}
+                        className="absolute bottom-4 right-4 px-4 py-2 bg-[#111313]/90 hover:bg-[#B6A17E] text-[#F1F0EB] hover:text-[#111313] border border-[#B6A17E]/60 font-mono text-[10px] uppercase tracking-widest flex items-center gap-1.5 backdrop-blur-md transition-colors shadow-lg"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Explorar en 3D 360°</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="w-full h-full p-4 bg-[#EAE8E1] flex items-center justify-center">
+                      <ArchitecturalRender
+                        geometryType={activeProduct.geometryType}
+                        colorHex={modalFinish.hex}
+                        stlUrl={activeProduct.stlUrl}
+                        referenceCode={activeProduct.reference}
+                        dimensionsLabel={activeVariant?.dimensions}
+                        showTechnicalLines={true}
+                      />
+                    </div>
+                  )
                 ) : (
-                  <div className="w-full h-full min-h-[300px]">
+                  <div className="w-full h-full min-h-[340px] relative bg-[#141718]">
+                    <div className="absolute inset-0 arch-grid-lines opacity-20 pointer-events-none" />
                     <StlViewer
                       url={activeProduct.stlUrl}
                       geometryType={activeProduct.geometryType}
                       color={modalFinish.hex}
                       className="w-full h-full"
                     />
+                    <div className="absolute bottom-3 left-3 pointer-events-none px-2.5 py-1 bg-[#111313]/85 border border-[#2E3335] font-mono text-[10px] text-[#A7A7A2]">
+                      Arrastra para rotar 360° · Rueda para acercar
+                    </div>
                   </div>
                 )}
               </div>
 
-              {modalViewMode === '3d' && (
-                <div className="p-3 text-center font-mono text-[10px] text-[#8C8C87] border-t border-[#EAE5DC]">
-                  Arrastra para rotar 360° · Rueda para zoom
-                </div>
-              )}
+              {/* Selector Visual Inferior (Miniaturas Foto + 3D) */}
+              <div className="p-3 bg-[#111313] border-t border-[#242829] grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setModalViewMode('render')}
+                  className={`flex items-center gap-3 p-2 border text-left transition-all ${
+                    modalViewMode === 'render'
+                      ? 'border-[#B6A17E] bg-[#1B1F20]'
+                      : 'border-[#242829] bg-[#151819] hover:border-[#3E4345] opacity-80 hover:opacity-100'
+                  }`}
+                >
+                  <div className="w-11 h-11 shrink-0 overflow-hidden border border-[#2E3335] bg-[#1E2223] flex items-center justify-center">
+                    {activeProduct.imageUrl ? (
+                      <img src={activeProduct.imageUrl} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <ImageIcon className="w-4 h-4 text-[#B6A17E]" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block font-mono text-[10px] uppercase tracking-wider text-[#F1F0EB] truncate">
+                      {activeProduct.imageUrl ? 'Presentación' : 'Plano 2D'}
+                    </span>
+                    <span className="block font-mono text-[9px] text-[#A7A7A2] truncate">
+                      {activeProduct.imageUrl ? 'Fotografía de estudio' : 'Vista arquitectónica'}
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setModalViewMode('3d')}
+                  className={`flex items-center gap-3 p-2 border text-left transition-all ${
+                    modalViewMode === '3d'
+                      ? 'border-[#B6A17E] bg-[#1B1F20]'
+                      : 'border-[#242829] bg-[#151819] hover:border-[#3E4345] opacity-80 hover:opacity-100'
+                  }`}
+                >
+                  <div className="w-11 h-11 shrink-0 border border-[#2E3335] bg-[#1E2223] flex items-center justify-center">
+                    <Box className="w-4 h-4 text-[#B6A17E]" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block font-mono text-[10px] uppercase tracking-wider text-[#F1F0EB] truncate">
+                      Visualización 3D
+                    </span>
+                    <span className="block font-mono text-[9px] text-[#A7A7A2] truncate">
+                      {activeProduct.stlUrl ? 'Modelo .STL 360°' : 'Volumen interactivo'}
+                    </span>
+                  </div>
+                </button>
+              </div>
             </div>
 
             {/* Columna Derecha: Configuración, Precio y Compra */}
-            <div className="md:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div className="md:col-span-5 p-6 sm:p-7 flex flex-col justify-between space-y-6">
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -1693,75 +1846,201 @@ Dirección: ${customerForm.address || 'Por definir'}
 
             {adminTab === 'stl' && (
               <div className="space-y-6">
-                <form onSubmit={handleUploadStl} className="space-y-3 bg-[#FAF8F5] p-4 border border-[#EAE5DC]">
-                  <h4 className="font-serif text-lg text-[#111313]">Subir Nuevo Archivo STL</h4>
-                  <div className="grid grid-cols-2 gap-3">
+                <form onSubmit={handleUploadStl} className="space-y-3.5 bg-[#FAF8F5] p-4 border border-[#EAE5DC]">
+                  <div className="flex items-center justify-between gap-2">
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[#8C8C87]">Nombre *</label>
+                      <h4 className="font-serif text-lg text-[#111313]">Nueva Pieza: Foto + Modelo 3D (.STL)</h4>
+                      <p className="font-mono text-[10px] text-[#8C8C87]">
+                        La foto queda como presentación en catálogo y el STL como visualización 3D interactiva.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-mono text-[10px] uppercase text-[#8C8C87] mb-1">Nombre *</label>
                       <input
                         type="text"
                         required
                         value={modelName}
                         onChange={(e) => setModelName(e.target.value)}
                         placeholder="Ej. Matera Cilíndrica Especial"
-                        className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs"
+                        className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs outline-none focus:border-[#111313]"
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[10px] uppercase text-[#8C8C87]">Precio (COP)</label>
+                      <label className="block font-mono text-[10px] uppercase text-[#8C8C87] mb-1">Precio (COP)</label>
                       <input
                         type="number"
                         value={modelPrice}
                         onChange={(e) => setModelPrice(e.target.value)}
-                        className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs font-mono"
+                        className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs font-mono outline-none focus:border-[#111313]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block font-mono text-[10px] uppercase text-[#8C8C87]">Archivo .STL (máx. 20 MB) *</label>
+                    <label className="block font-mono text-[10px] uppercase text-[#8C8C87] mb-1">Descripción breve</label>
                     <input
-                      type="file"
-                      required
-                      accept=".stl"
-                      onChange={(e) => setStlFile(e.target.files ? e.target.files[0] : null)}
-                      className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs font-mono text-[#5C5C57]"
+                      type="text"
+                      value={modelDesc}
+                      onChange={(e) => setModelDesc(e.target.value)}
+                      placeholder="Ej. Concreto UHPC acabado mate con aristas biseladas"
+                      className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs outline-none focus:border-[#111313]"
                     />
                   </div>
 
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {/* Foto de Presentación */}
+                    <div className="space-y-1.5">
+                      <label className="block font-mono text-[10px] uppercase text-[#8C8C87]">
+                        Foto de Presentación (JPG / PNG / WEBP)
+                      </label>
+                      <input
+                        ref={photoInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        onChange={(e) => handlePhotoFileChange(e.target.files ? e.target.files[0] : null)}
+                        className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs font-mono text-[#5C5C57]"
+                      />
+                      {photoPreviewUrl && (
+                        <div className="flex items-center gap-2.5 p-1.5 bg-[#FDFCFA] border border-[#EAE5DC]">
+                          <img
+                            src={photoPreviewUrl}
+                            alt="Vista previa de presentación"
+                            className="w-12 h-12 object-cover border border-[#EAE5DC]"
+                          />
+                          <span className="font-mono text-[10px] text-[#5C5C57] truncate">
+                            Portada lista: {photoFile?.name}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Archivo STL */}
+                    <div className="space-y-1.5">
+                      <label className="block font-mono text-[10px] uppercase text-[#8C8C87]">
+                        Archivo 3D .STL (máx. 20 MB) *
+                      </label>
+                      <input
+                        ref={stlInputRef}
+                        type="file"
+                        required
+                        accept=".stl"
+                        onChange={(e) => setStlFile(e.target.files ? e.target.files[0] : null)}
+                        className="w-full bg-[#FDFCFA] border border-[#EAE5DC] p-2 text-xs font-mono text-[#5C5C57]"
+                      />
+                      {stlFile && (
+                        <p className="font-mono text-[10px] text-[#8C7A5E] truncate">
+                          3D listo: {stlFile.name} ({(stlFile.size / 1024 / 1024).toFixed(2)} MB)
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
                   {uploadStatus && (
-                    <p className={`text-xs font-mono ${uploadStatus.error ? 'text-red-600' : 'text-emerald-700'}`}>
-                      {uploadStatus.text}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-[#FDFCFA] border border-[#EAE5DC]">
+                      <p className={`text-xs font-mono ${uploadStatus.error ? 'text-red-600' : 'text-emerald-700'}`}>
+                        {uploadStatus.text}
+                      </p>
+                      {lastCreatedMateraId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const created = allProducts.find((p) => p.id === lastCreatedMateraId);
+                            if (created) {
+                              adminDialogRef.current?.close();
+                              openProductDetail(created);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1 bg-[#111313] hover:bg-[#B6A17E] text-[#FDFCFA] hover:text-[#111313] font-mono text-[10px] uppercase tracking-wider transition-colors"
+                        >
+                          <Eye className="w-3 h-3" />
+                          <span>Ver nueva ficha</span>
+                        </button>
+                      )}
+                    </div>
                   )}
 
                   <button
                     type="submit"
                     disabled={isUploadingStl}
-                    className="w-full py-2.5 bg-[#111313] text-[#FDFCFA] font-mono text-xs uppercase font-bold"
+                    className="w-full py-2.5 bg-[#111313] hover:bg-[#2B2D2D] disabled:opacity-50 text-[#FDFCFA] font-mono text-xs uppercase font-bold transition-colors"
                   >
-                    {isUploadingStl ? 'Subiendo...' : 'Cargar STL al Servidor'}
+                    {isUploadingStl ? 'Creando ficha Foto + 3D...' : 'Subir y Crear Nueva Ficha Foto + STL'}
                   </button>
                 </form>
 
                 <div>
-                  <h4 className="font-serif text-lg text-[#111313] mb-3">Modelos STL Registrados</h4>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {stlMateras.map((m) => (
-                      <div key={m.id} className="flex items-center justify-between p-2.5 border border-[#EAE5DC] bg-[#FDFCFA] text-xs font-mono">
-                        <div>
-                          <strong>{m.nombre}</strong> — ${m.precio.toLocaleString('es-CO')} COP
-                          <span className="block text-[10px] text-[#8C8C87]">{m.archivo}</span>
-                        </div>
-                        <button
-                          onClick={() => handleDeleteStl(m.id, m.nombre)}
-                          className="p-1 text-red-700 hover:text-red-900"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h4 className="font-serif text-lg text-[#111313]">
+                      Modelos STL Registrados ({stlMateras.length})
+                    </h4>
+                    {stlMateras.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleDeleteAllStls}
+                        disabled={isDeletingAllStls}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-red-300 bg-red-50 hover:bg-red-700 text-red-700 hover:text-white font-mono text-[10px] uppercase tracking-wider font-semibold transition-colors disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{isDeletingAllStls ? 'Borrando...' : 'Borrar todos los STLs'}</span>
+                      </button>
+                    )}
                   </div>
+
+                  {stlMateras.length === 0 ? (
+                    <p className="font-mono text-xs text-[#8C8C87] text-center py-6 border border-dashed border-[#EAE5DC] bg-[#FAF8F5]">
+                      No hay modelos STL subidos actualmente. Sube una Foto + archivo .STL arriba para crear una ficha.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-52 overflow-y-auto">
+                      {stlMateras.map((m) => (
+                        <div key={m.id} className="flex items-center justify-between gap-3 p-2.5 border border-[#EAE5DC] bg-[#FDFCFA] text-xs font-mono">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 shrink-0 border border-[#EAE5DC] bg-[#FAF8F5] overflow-hidden flex items-center justify-center">
+                              {m.imagenUrl ? (
+                                <img src={m.imagenUrl} alt={m.nombre} className="w-full h-full object-cover" />
+                              ) : (
+                                <Box className="w-4 h-4 text-[#8C7A5E]" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <strong className="block truncate">{m.nombre} — ${m.precio.toLocaleString('es-CO')} COP</strong>
+                              <span className="block text-[10px] text-[#8C8C87] truncate">
+                                {m.imagenUrl ? 'Foto + ' : ''}STL: {m.archivo}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              title="Ver ficha Foto + 3D"
+                              onClick={() => {
+                                const prod = allProducts.find((p) => p.id === m.id);
+                                if (prod) {
+                                  adminDialogRef.current?.close();
+                                  openProductDetail(prod);
+                                }
+                              }}
+                              className="p-1.5 border border-[#EAE5DC] hover:border-[#111313] text-[#111313] transition-colors"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Eliminar modelo"
+                              onClick={() => handleDeleteStl(m.id, m.nombre)}
+                              className="p-1.5 text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

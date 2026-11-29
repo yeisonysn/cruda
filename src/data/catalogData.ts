@@ -31,6 +31,7 @@ export interface CatalogProduct {
   leadTimeDays: number;
   geometryType: 'cylinder' | 'octagon' | 'cone' | 'organic' | 'monolith' | 'vessel' | 'stl';
   stlUrl?: string;
+  imageUrl?: string;
   defaultColorHex: string;
   variants: ProductVariantOption[];
   drainageIncluded: boolean;

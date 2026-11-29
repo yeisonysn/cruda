@@ -72,8 +72,15 @@ const upload = multer({
   limits: { fileSize: 20 * 1024 * 1024 }, // 20 MB
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
+    if (file.fieldname === 'foto') {
+      const allowedImages = ['.jpg', '.jpeg', '.png', '.webp', '.avif'];
+      if (!allowedImages.includes(ext)) {
+        return cb(new Error('La foto de presentación debe ser JPG, PNG, WEBP o AVIF.'));
+      }
+      return cb(null, true);
+    }
     if (ext !== '.stl') {
-      return cb(new Error('Solo se permiten archivos .stl'));
+      return cb(new Error('Solo se permiten archivos .stl para el modelo 3D.'));
     }
     cb(null, true);
   },
@@ -100,6 +107,8 @@ export interface Matera {
   deletedAt?: string | null;
   archivo: string;
   archivoUrl: string;
+  imagen?: string;
+  imagenUrl?: string;
   creadoEn: string;
 }
 
@@ -233,10 +242,13 @@ app.get('/api/materas', (_req, res) => {
 });
 
 app.post('/api/materas', verifyToken, (req, res, next) => {
-  upload.single('stl')(req, res, (err) => {
+  upload.fields([
+    { name: 'stl', maxCount: 1 },
+    { name: 'foto', maxCount: 1 },
+  ])(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
-        res.status(400).json({ error: 'El archivo STL supera el límite de 20 MB.' });
+        res.status(400).json({ error: 'El archivo supera el límite de 20 MB.' });
         return;
       }
       res.status(400).json({ error: `Error al subir archivo: ${err.message}` });
@@ -247,21 +259,35 @@ app.post('/api/materas', verifyToken, (req, res, next) => {
       return;
     }
 
+    const files = (req.files || {}) as { stl?: Express.Multer.File[]; foto?: Express.Multer.File[] };
+    const stlFile = files.stl?.[0];
+    const fotoFile = files.foto?.[0];
+
+    const cleanupUploaded = () => {
+      if (stlFile?.path && fs.existsSync(stlFile.path)) {
+        try { fs.unlinkSync(stlFile.path); } catch { /* ignorar */ }
+      }
+      if (fotoFile?.path && fs.existsSync(fotoFile.path)) {
+        try { fs.unlinkSync(fotoFile.path); } catch { /* ignorar */ }
+      }
+    };
+
     const { nombre, descripcion, precio, color, categoria, acabado, dimensiones, pesoKg, bajoPedido, tiempoFabricacionDias } = req.body as Record<string, string | undefined>;
 
-    if (!req.file) {
+    if (!stlFile) {
+      cleanupUploaded();
       res.status(400).json({ error: 'Se requiere un archivo .stl.' });
       return;
     }
     if (!nombre || precio === undefined) {
-      fs.unlinkSync(req.file.path);
+      cleanupUploaded();
       res.status(400).json({ error: 'El nombre y el precio son obligatorios.' });
       return;
     }
 
     const precioNum = Math.round(parseFloat(precio));
     if (isNaN(precioNum) || precioNum < 0) {
-      fs.unlinkSync(req.file.path);
+      cleanupUploaded();
       res.status(400).json({ error: 'El precio debe ser un número entero válido en COP.' });
       return;
     }
@@ -284,8 +310,10 @@ app.post('/api/materas', verifyToken, (req, res, next) => {
       stock: 5,
       isActive: true,
       deletedAt: null,
-      archivo: req.file.filename,
-      archivoUrl: `/uploads/${req.file.filename}`,
+      archivo: stlFile.filename,
+      archivoUrl: `/uploads/${stlFile.filename}`,
+      imagen: fotoFile ? fotoFile.filename : undefined,
+      imagenUrl: fotoFile ? `/uploads/${fotoFile.filename}` : undefined,
       creadoEn: new Date().toISOString(),
     };
 
@@ -321,6 +349,29 @@ app.patch('/api/materas/:id', verifyToken, (req, res) => {
   res.json({ mensaje: 'Matera actualizada.', matera: materas[idx] });
 });
 
+app.delete('/api/materas', verifyToken, (_req, res) => {
+  const materas = readMateras();
+  const count = materas.length;
+
+  for (const m of materas) {
+    if (m.archivo) {
+      const stlPath = path.join(UPLOADS_DIR, m.archivo);
+      if (fs.existsSync(stlPath)) {
+        try { fs.unlinkSync(stlPath); } catch { /* ignorar */ }
+      }
+    }
+    if (m.imagen) {
+      const imgPath = path.join(UPLOADS_DIR, m.imagen);
+      if (fs.existsSync(imgPath)) {
+        try { fs.unlinkSync(imgPath); } catch { /* ignorar */ }
+      }
+    }
+  }
+
+  writeMateras([]);
+  res.json({ mensaje: `Se eliminaron ${count} modelos STL.`, deletedCount: count });
+});
+
 app.delete('/api/materas/:id', verifyToken, (req, res) => {
   const { id } = req.params;
   const materas = readMateras();
@@ -334,10 +385,18 @@ app.delete('/api/materas/:id', verifyToken, (req, res) => {
   const [eliminada] = materas.splice(idx, 1);
   writeMateras(materas);
 
-  // Eliminar archivo STL del disco
-  const filePath = path.join(UPLOADS_DIR, eliminada.archivo);
-  if (fs.existsSync(filePath)) {
-    try { fs.unlinkSync(filePath); } catch { /* ignorar */ }
+  // Eliminar archivo STL e imagen del disco
+  if (eliminada.archivo) {
+    const filePath = path.join(UPLOADS_DIR, eliminada.archivo);
+    if (fs.existsSync(filePath)) {
+      try { fs.unlinkSync(filePath); } catch { /* ignorar */ }
+    }
+  }
+  if (eliminada.imagen) {
+    const imgPath = path.join(UPLOADS_DIR, eliminada.imagen);
+    if (fs.existsSync(imgPath)) {
+      try { fs.unlinkSync(imgPath); } catch { /* ignorar */ }
+    }
   }
 
   res.json({ mensaje: `Matera "${eliminada.nombre}" eliminada correctamente.` });

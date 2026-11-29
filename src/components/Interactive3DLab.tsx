@@ -30,6 +30,8 @@ export interface ServerStlMatera {
   color?: string;
   archivo: string;
   archivoUrl: string;
+  imagen?: string;
+  imagenUrl?: string;
   creadoEn?: string;
 }
 
