@@ -26,7 +26,6 @@ import {
 } from './data/catalogData';
 import { ArchitecturalRender } from './components/ArchitecturalRender';
 import { Interactive3DLab, ServerStlMatera } from './components/Interactive3DLab';
-import { CatalogScrollShowcase } from './components/CatalogScrollShowcase';
 import { StlViewer } from './components/StlViewer';
 import { CrudaAiChatDrawer } from './components/CrudaAiChatDrawer';
 
@@ -165,6 +164,43 @@ export function App() {
 
   // ─── Chat Lateral IA (n8n + Gemini + Postgres) ────────────────────────────
   const [isAiChatOpen, setIsAiChatOpen] = useState<boolean>(false);
+
+  // ─── Animación de zoom progresivo en el fondo del Hero al hacer scroll ────
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const heroBgImgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mq.matches) return;
+
+    let rafId = 0;
+
+    const updateHeroZoom = () => {
+      const section = heroSectionRef.current;
+      const img = heroBgImgRef.current;
+      if (!section || !img) return;
+      const rect = section.getBoundingClientRect();
+      const height = Math.max(section.offsetHeight, 1);
+      const progress = Math.min(1, Math.max(0, -rect.top / height));
+      const scale = 1 + progress * 0.28;
+      img.style.transform = `scale(${scale.toFixed(4)})`;
+    };
+
+    const onScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(updateHeroZoom);
+    };
+
+    updateHeroZoom();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   // Feedback Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -649,12 +685,16 @@ Dirección: ${customerForm.address || 'Por definir'}
         {/* ═══════════════════════════════════════════════════════════════════════
             2. HERO PRINCIPAL DE ESTUDIO (Inspirado en estética industrial dramática)
            ═══════════════════════════════════════════════════════════════════════ */}
-        <section className="relative min-h-[580px] sm:min-h-[650px] flex items-center bg-[#172A38] text-[#FDFCFA] overflow-hidden border-b border-[#2C3B42]">
-          {/* Fotografía de estudio en el fondo derecho */}
+        <section
+          ref={heroSectionRef}
+          className="relative min-h-[580px] sm:min-h-[650px] flex items-center bg-[#172A38] text-[#FDFCFA] overflow-hidden border-b border-[#2C3B42]"
+        >
+          {/* Fotografía de estudio en el fondo derecho con aumento progresivo al bajar */}
           <img
+            ref={heroBgImgRef}
             src="/hero-materas.jpg"
             alt="Colección de materas arquitectónicas en concreto pigmentado CRUDA"
-            className="absolute inset-0 w-full h-full object-cover object-right opacity-90"
+            className="absolute inset-0 w-full h-full object-cover object-right opacity-90 will-change-transform origin-[70%_50%]"
           />
           {/* Degradado lateral oscuro para contraste limpio de la tipografía */}
           <div
@@ -753,12 +793,9 @@ Dirección: ${customerForm.address || 'Por definir'}
         />
 
         {/* ═══════════════════════════════════════════════════════════════════════
-            4. CATÁLOGO DE MATERAS CON SIMULACIÓN SCROLL-ZOOM + GRILLA COMPLETA
+            4. CATÁLOGO DE MATERAS (Debajo del Visualizador 3D)
            ═══════════════════════════════════════════════════════════════════════ */}
-        <CatalogScrollShowcase
-          featuredProducts={PERMANENT_COLLECTION.slice(0, 3)}
-          onSelectProduct={openProductDetail}
-        >
+        <section id="coleccion" className="py-20 bg-[#111313]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
               <div>
@@ -842,7 +879,7 @@ Dirección: ${customerForm.address || 'Por definir'}
               })}
             </div>
           </div>
-        </CatalogScrollShowcase>
+        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════════
             5. SECCIÓN BREVE DE FABRICACIÓN (Diseño & Concreto UHPC)
