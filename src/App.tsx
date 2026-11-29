@@ -26,6 +26,7 @@ import {
 } from './data/catalogData';
 import { ArchitecturalRender } from './components/ArchitecturalRender';
 import { Interactive3DLab, ServerStlMatera } from './components/Interactive3DLab';
+import { CatalogScrollShowcase } from './components/CatalogScrollShowcase';
 import { StlViewer } from './components/StlViewer';
 import { CrudaAiChatDrawer } from './components/CrudaAiChatDrawer';
 
@@ -586,15 +587,15 @@ Dirección: ${customerForm.address || 'Por definir'}
 
           {/* Menú de Navegación Compacto */}
           <nav className="hidden md:flex items-center space-x-8 font-mono text-xs uppercase tracking-wider text-[#A7A7A2]">
-            <a href="#coleccion" className="hover:text-white transition-colors">
-              Colección
-            </a>
             <a
               href="#visualizador-3d"
               className="hover:text-white transition-colors flex items-center gap-1.5 text-[#B6A17E]"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Visualizador 3D</span>
+              <span>Explorar 3D</span>
+            </a>
+            <a href="#coleccion" className="hover:text-white transition-colors">
+              Catálogo
             </a>
             <a href="#fabricacion" className="hover:text-white transition-colors">
               Fabricación
@@ -726,96 +727,7 @@ Dirección: ${customerForm.address || 'Por definir'}
         </section>
 
         {/* ═══════════════════════════════════════════════════════════════════════
-            3. COLECCIÓN DE MATERAS (Limpieza visual y tarjetas contemporáneas)
-           ═══════════════════════════════════════════════════════════════════════ */}
-        <section id="coleccion" className="py-20 bg-[#FDFCFA]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-              <div>
-                <span className="font-mono text-[10px] uppercase tracking-widest text-[#8C7A5E] block mb-1">
-                  Catálogo Permanente & Diseños STL
-                </span>
-                <h2 className="font-serif text-3xl sm:text-4xl text-[#111313]">
-                  COLECCIÓN DE MATERAS
-                </h2>
-              </div>
-
-              {/* Filtros de Categoría Sencillos */}
-              <div className="flex flex-wrap gap-2 font-mono text-xs uppercase tracking-wider">
-                {['Todas', 'Serie Monolítica', 'Serie Facetada', 'Modelos STL'].map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setActiveCategory(cat)}
-                    className={`px-3.5 py-1.5 border transition-colors ${
-                      activeCategory === cat
-                        ? 'bg-[#111313] text-[#FDFCFA] border-[#111313]'
-                        : 'bg-[#FDFCFA] text-[#5C5C57] border-[#EAE5DC] hover:border-[#111313]'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Grilla Limpia de Tarjetas de Producto */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredProducts.map((product) => {
-                const primaryVariant = product.variants[1] || product.variants[0];
-                return (
-                  <article
-                    key={product.id}
-                    onClick={() => openProductDetail(product)}
-                    className="group border border-[#EAE5DC] bg-[#FAF8F5] p-5 flex flex-col justify-between cursor-pointer hover:border-[#111313] transition-all hover:shadow-md"
-                  >
-                    {/* Visual de Producto */}
-                    <div className="w-full aspect-[4/3] bg-[#EAE5DC]/30 border border-[#EAE5DC] mb-5 overflow-hidden relative flex items-center justify-center">
-                      <ArchitecturalRender
-                        geometryType={product.geometryType}
-                        colorHex={product.defaultColorHex}
-                        stlUrl={product.stlUrl}
-                        referenceCode={product.reference}
-                        dimensionsLabel={primaryVariant?.dimensions}
-                        showTechnicalLines={false}
-                      />
-                      <span className="absolute top-2.5 left-2.5 font-mono text-[9px] uppercase tracking-widest text-[#8C8C87] bg-[#FDFCFA]/90 px-2 py-0.5 border border-[#EAE5DC]">
-                        {product.reference}
-                      </span>
-                    </div>
-
-                    {/* Metadatos del Producto */}
-                    <div className="space-y-1.5 mb-4">
-                      <div className="flex justify-between items-baseline gap-2">
-                        <h3 className="font-serif text-xl text-[#111313] group-hover:text-[#8C7A5E] transition-colors">
-                          {product.name}
-                        </h3>
-                      </div>
-                      <p className="font-mono text-[11px] text-[#8C8C87]">
-                        {primaryVariant?.dimensions} · Concreto UHPC
-                      </p>
-                    </div>
-
-                    {/* Precio y CTA */}
-                    <div className="pt-3 border-t border-[#EAE5DC] flex items-center justify-between">
-                      <span className="font-serif text-lg font-semibold text-[#111313]">
-                        ${product.basePriceCop.toLocaleString('es-CO')}{' '}
-                        <span className="font-mono text-[10px] text-[#8C8C87] font-normal">COP</span>
-                      </span>
-
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-[#111313] group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                        <span>Ver & 3D</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════════════
-            4. VISUALIZADOR 3D INTERACTIVO & AR (Funcionalidad Prioritaria)
+            3. VISUALIZADOR 3D INTERACTIVO & AR (Justo debajo del Inicio)
            ═══════════════════════════════════════════════════════════════════════ */}
         <Interactive3DLab
           stlMateras={stlMateras}
@@ -839,6 +751,98 @@ Dirección: ${customerForm.address || 'Por definir'}
           }}
           whatsappPhone={WHATSAPP_PHONE}
         />
+
+        {/* ═══════════════════════════════════════════════════════════════════════
+            4. CATÁLOGO DE MATERAS CON SIMULACIÓN SCROLL-ZOOM + GRILLA COMPLETA
+           ═══════════════════════════════════════════════════════════════════════ */}
+        <CatalogScrollShowcase
+          featuredProducts={PERMANENT_COLLECTION.slice(0, 3)}
+          onSelectProduct={openProductDetail}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[#B6A17E] block mb-1">
+                  Catálogo Permanente &amp; Diseños STL
+                </span>
+                <h2 className="font-serif text-3xl sm:text-4xl text-[#F1F0EB]">
+                  COLECCIÓN DE MATERAS
+                </h2>
+              </div>
+
+              {/* Filtros de Categoría */}
+              <div className="flex flex-wrap gap-2 font-mono text-xs uppercase tracking-wider">
+                {['Todas', 'Serie Monolítica', 'Serie Facetada', 'Modelos STL'].map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`px-3.5 py-1.5 border transition-colors ${
+                      activeCategory === cat
+                        ? 'bg-[#B6A17E] text-[#111313] border-[#B6A17E] font-semibold'
+                        : 'bg-[#181B1C] text-[#A7A7A2] border-[#2A2E30] hover:border-[#B6A17E] hover:text-[#F1F0EB]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Grilla Limpia de Tarjetas de Producto */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+              {filteredProducts.map((product) => {
+                const primaryVariant = product.variants[1] || product.variants[0];
+                return (
+                  <article
+                    key={product.id}
+                    onClick={() => openProductDetail(product)}
+                    className="group border border-[#2A2E30] bg-[#181B1C] p-5 flex flex-col justify-between cursor-pointer hover:border-[#B6A17E] transition-all hover:shadow-lg"
+                  >
+                    {/* Visual de Producto */}
+                    <div className="w-full aspect-[4/3] bg-[#EAE5DC]/15 border border-[#2A2E30] mb-5 overflow-hidden relative flex items-center justify-center">
+                      <ArchitecturalRender
+                        geometryType={product.geometryType}
+                        colorHex={product.defaultColorHex}
+                        stlUrl={product.stlUrl}
+                        referenceCode={product.reference}
+                        dimensionsLabel={primaryVariant?.dimensions}
+                        showTechnicalLines={false}
+                      />
+                      <span className="absolute top-2.5 left-2.5 font-mono text-[9px] uppercase tracking-widest text-[#F1F0EB] bg-[#111313]/85 px-2 py-0.5 border border-[#2E3335]">
+                        {product.reference}
+                      </span>
+                    </div>
+
+                    {/* Metadatos del Producto */}
+                    <div className="space-y-1.5 mb-4">
+                      <div className="flex justify-between items-baseline gap-2">
+                        <h3 className="font-serif text-xl text-[#F1F0EB] group-hover:text-[#B6A17E] transition-colors">
+                          {product.name}
+                        </h3>
+                      </div>
+                      <p className="font-mono text-[11px] text-[#A7A7A2]">
+                        {primaryVariant?.dimensions} · Concreto UHPC
+                      </p>
+                    </div>
+
+                    {/* Precio y CTA */}
+                    <div className="pt-3 border-t border-[#2A2E30] flex items-center justify-between">
+                      <span className="font-serif text-lg font-semibold text-[#F1F0EB]">
+                        ${product.basePriceCop.toLocaleString('es-CO')}{' '}
+                        <span className="font-mono text-[10px] text-[#A7A7A2] font-normal">COP</span>
+                      </span>
+
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-[#B6A17E] group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                        <span>Ver &amp; 3D</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </CatalogScrollShowcase>
 
         {/* ═══════════════════════════════════════════════════════════════════════
             5. SECCIÓN BREVE DE FABRICACIÓN (Diseño & Concreto UHPC)
@@ -1042,10 +1046,10 @@ Dirección: ${customerForm.address || 'Por definir'}
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-[11px] uppercase tracking-wider">
-            <a href="#coleccion" className="hover:text-[#111313]">Colección</a>
-            <a href="#visualizador-3d" className="hover:text-[#111313]">Visualizador 3D</a>
-            <a href="#fabricacion" className="hover:text-[#111313]">Fabricación</a>
-            <a href="#contacto" className="hover:text-[#111313]">Contacto</a>
+            <a href="#visualizador-3d" className="hover:text-[#F1F0EB]">Explorar 3D</a>
+            <a href="#coleccion" className="hover:text-[#F1F0EB]">Catálogo</a>
+            <a href="#fabricacion" className="hover:text-[#F1F0EB]">Fabricación</a>
+            <a href="#contacto" className="hover:text-[#F1F0EB]">Contacto</a>
             <button
               onClick={() => trackingDialogRef.current?.showModal()}
               className="text-[#8C7A5E] hover:underline"
