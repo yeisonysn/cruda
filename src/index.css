@@ -16,6 +16,27 @@
   html {
     color-scheme: light;
     scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /* Instrument Serif es una display de peso óptico único (400 + itálica):
+     evitamos faux-bold del navegador para mantener sus serifas arquitectónicas nítidas */
+  .font-serif,
+  .font-display {
+    font-weight: 400;
+    font-synthesis-weight: none;
+  }
+
+  /* IBM Plex Mono con cifras tabulares para cotas, precios y especificaciones */
+  .font-mono {
+    font-variant-numeric: tabular-nums;
   }
 
   /* Modern Web Guidance: scroll containment on modals */

@@ -24,9 +24,10 @@ export default {
         }
       },
       fontFamily: {
-        serif: ['"Cinzel"', '"Italiana"', 'serif'],
-        display: ['"Syne"', 'sans-serif'],
-        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        sans: ['"Manrope"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       letterSpacing: {
         'super-wide': '0.25em',

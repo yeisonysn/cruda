@@ -675,17 +675,17 @@ Dirección: ${customerForm.address || 'Por definir'}
       <header className="sticky top-0 z-40 bg-[#111313]/90 backdrop-blur-md border-b border-[#292B2B]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
           {/* Logotipo CRUDA */}
-          <a href="#" className="flex items-center gap-3 group">
-            <span className="font-serif text-2xl tracking-[0.24em] font-bold text-[#F1F0EB] group-hover:text-[#B6A17E] transition-colors">
+          <a href="#" className="flex items-center gap-3.5 group">
+            <span className="font-sans text-lg sm:text-[19px] tracking-[0.34em] font-semibold uppercase text-[#F1F0EB] group-hover:text-[#B6A17E] transition-colors">
               CRUDA
             </span>
-            <span className="hidden sm:inline-block font-mono text-[9px] uppercase tracking-widest text-[#A7A7A2] pl-3 border-l border-[#292B2B]">
+            <span className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-[0.18em] text-[#A7A7A2] pl-3.5 border-l border-[#292B2B]">
               Objetos en Concreto
             </span>
           </a>
 
           {/* Menú de Navegación Compacto */}
-          <nav className="hidden md:flex items-center space-x-8 font-mono text-xs uppercase tracking-wider text-[#A7A7A2]">
+          <nav className="hidden md:flex items-center space-x-8 font-sans text-[12px] font-medium uppercase tracking-[0.12em] text-[#A7A7A2]">
             <a
               href="#visualizador-3d"
               className="hover:text-white transition-colors flex items-center gap-1.5 text-[#B6A17E]"
@@ -709,7 +709,7 @@ Dirección: ${customerForm.address || 'Por definir'}
             <button
               type="button"
               onClick={() => setIsAiChatOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#3A3D3D] bg-[#1A1D1D] text-[#F1F0EB] hover:bg-[#B6A17E] hover:text-[#111313] font-mono text-[11px] uppercase tracking-wider transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#3A3D3D] bg-[#1A1D1D] text-[#F1F0EB] hover:bg-[#B6A17E] hover:text-[#111313] font-sans text-[11px] font-medium uppercase tracking-[0.1em] transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#B6A17E]" />
               <span className="hidden sm:inline">Asesor IA</span>
@@ -719,7 +719,7 @@ Dirección: ${customerForm.address || 'Por definir'}
               href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent('Hola CRUDA, deseo información sobre sus materas de concreto.')}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#292B2B] hover:border-[#B6A17E] text-[#F1F0EB] font-mono text-[11px] uppercase tracking-wider transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#292B2B] hover:border-[#B6A17E] text-[#F1F0EB] font-sans text-[11px] font-medium uppercase tracking-[0.1em] transition-colors"
             >
               <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
               <span>WhatsApp</span>
@@ -771,22 +771,22 @@ Dirección: ${customerForm.address || 'Por definir'}
 
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 w-full">
             <div className="max-w-2xl space-y-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-sm border border-white/20 text-[#D5DFE5] font-mono text-[10px] uppercase tracking-[0.22em]">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-sm border border-white/20 text-[#D5DFE5] font-mono text-[10px] uppercase tracking-[0.2em]">
                 <span>Concreto UHPC &amp; Manufactura de Diseño</span>
               </div>
 
-              <h1 className="font-serif text-4xl sm:text-6xl lg:text-[64px] leading-[1.06] tracking-tight text-white">
-                Objetos de concreto para habitar el espacio.
+              <h1 className="font-serif text-[44px] sm:text-6xl lg:text-[74px] leading-[0.98] tracking-[-0.025em] font-normal text-white">
+                Objetos de concreto para <em className="italic">habitar el espacio.</em>
               </h1>
 
-              <p className="text-base sm:text-lg text-[#D5DFE5] max-w-xl font-light leading-relaxed">
+              <p className="font-sans text-[15px] sm:text-[17px] text-[#D5DFE5] max-w-xl font-normal leading-[1.65] tracking-[-0.005em]">
                 Materas de ultra alto rendimiento moldeadas con pureza geométrica, textura pétrea mate y sellado hidrófugo integral. Diseñadas y fabricadas en Colombia.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <a
                   href="#visualizador-3d"
-                  className="px-7 py-3.5 bg-[#D95D24] hover:bg-[#BF4E1B] text-white font-mono text-xs uppercase tracking-widest font-semibold transition-colors flex items-center gap-2 shadow-lg"
+                  className="px-7 py-3.5 bg-[#D95D24] hover:bg-[#BF4E1B] text-white font-sans text-[12px] uppercase tracking-[0.12em] font-semibold transition-colors flex items-center gap-2 shadow-lg"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Explorar en 3D / STL</span>
@@ -794,7 +794,7 @@ Dirección: ${customerForm.address || 'Por definir'}
 
                 <a
                   href="#coleccion"
-                  className="px-6 py-3.5 border border-white/35 hover:bg-white hover:text-[#172A38] font-mono text-xs uppercase tracking-widest transition-colors flex items-center gap-2 text-white backdrop-blur-sm"
+                  className="px-6 py-3.5 border border-white/35 hover:bg-white hover:text-[#172A38] font-sans text-[12px] uppercase tracking-[0.12em] font-medium transition-colors flex items-center gap-2 text-white backdrop-blur-sm"
                 >
                   <span>Ver Colección</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -862,16 +862,16 @@ Dirección: ${customerForm.address || 'Por definir'}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-widest text-[#B6A17E] block mb-1">
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B6A17E] block mb-1.5">
                   Catálogo Permanente &amp; Diseños STL
                 </span>
-                <h2 className="font-serif text-3xl sm:text-4xl text-[#F1F0EB]">
-                  COLECCIÓN DE MATERAS
+                <h2 className="font-serif text-4xl sm:text-[52px] leading-[1.02] tracking-[-0.02em] font-normal text-[#F1F0EB]">
+                  Colección de <em className="italic">Materas</em>
                 </h2>
               </div>
 
               {/* Filtros de Categoría */}
-              <div className="flex flex-wrap gap-2 font-mono text-xs uppercase tracking-wider">
+              <div className="flex flex-wrap gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.1em]">
                 {['Todas', 'Serie Monolítica', 'Serie Facetada', 'Modelos STL'].map((cat) => (
                   <button
                     key={cat}
@@ -931,23 +931,23 @@ Dirección: ${customerForm.address || 'Por definir'}
                     {/* Metadatos del Producto */}
                     <div className="space-y-1.5 mb-4">
                       <div className="flex justify-between items-baseline gap-2">
-                        <h3 className="font-serif text-xl text-[#F1F0EB] group-hover:text-[#B6A17E] transition-colors">
+                        <h3 className="font-serif text-[23px] leading-[1.15] tracking-[-0.015em] font-normal text-[#F1F0EB] group-hover:text-[#B6A17E] transition-colors">
                           {product.name}
                         </h3>
                       </div>
-                      <p className="font-mono text-[11px] text-[#A7A7A2]">
+                      <p className="font-mono text-[11px] tracking-[0.02em] text-[#A7A7A2]">
                         {primaryVariant?.dimensions} · Concreto UHPC
                       </p>
                     </div>
 
                     {/* Precio y CTA */}
                     <div className="pt-3 border-t border-[#2A2E30] flex items-center justify-between">
-                      <span className="font-serif text-lg font-semibold text-[#F1F0EB]">
+                      <span className="font-serif text-[22px] tracking-[-0.01em] font-normal text-[#F1F0EB]">
                         ${product.basePriceCop.toLocaleString('es-CO')}{' '}
-                        <span className="font-mono text-[10px] text-[#A7A7A2] font-normal">COP</span>
+                        <span className="font-mono text-[10px] tracking-[0.08em] text-[#A7A7A2] font-normal">COP</span>
                       </span>
 
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-[#B6A17E] group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                      <span className="font-sans text-[11px] font-medium uppercase tracking-[0.1em] text-[#B6A17E] group-hover:translate-x-1 transition-transform flex items-center gap-1">
                         <span>Ver &amp; 3D</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </span>
@@ -965,44 +965,44 @@ Dirección: ${customerForm.address || 'Por definir'}
         <section id="fabricacion" className="py-20 bg-[#F8F6F1] border-b border-[#EAE5DC]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-12">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#8C7A5E] block mb-1">
-                Taller & Materialidad
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#8C7A5E] block mb-1.5">
+                Taller &amp; Materialidad
               </span>
-              <h2 className="font-serif text-3xl sm:text-4xl text-[#111313] mb-3">
-                DISEÑADAS Y FABRICADAS POR CRUDA
+              <h2 className="font-serif text-4xl sm:text-[52px] leading-[1.04] tracking-[-0.02em] font-normal text-[#111313] mb-4">
+                Diseñadas y fabricadas por <em className="italic">CRUDA</em>
               </h2>
-              <p className="text-sm sm:text-base text-[#5C5C57] font-light leading-relaxed">
+              <p className="font-sans text-[15px] sm:text-base text-[#5C5C57] font-normal leading-[1.68]">
                 Cada matera es concebida digitalmente y vaciada artesanalmente en nuestro taller de Bogotá. Integramos modelado 3D preciso con formulaciones minerales de ultra alta resistencia.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="border border-[#EAE5DC] bg-[#FDFCFA] p-6 space-y-3">
-                <div className="w-8 h-8 bg-[#111313] text-[#FDFCFA] font-mono text-xs flex items-center justify-center font-bold">
+                <div className="w-8 h-8 bg-[#111313] text-[#FDFCFA] font-mono text-[11px] tracking-[0.08em] flex items-center justify-center font-medium">
                   01
                 </div>
-                <h3 className="font-serif text-xl text-[#111313]">Matricería & Geometría 3D</h3>
-                <p className="text-xs text-[#5C5C57] leading-relaxed">
+                <h3 className="font-serif text-[25px] leading-[1.15] tracking-[-0.015em] font-normal text-[#111313]">Matricería &amp; Geometría 3D</h3>
+                <p className="font-sans text-[13px] text-[#5C5C57] leading-[1.65]">
                   Modelado paramétrico con tolerancias exactas. Matrices maquinadas que garantizan biseles limpios, aristas nítidas y espesores constantes de 18 mm.
                 </p>
               </div>
 
               <div className="border border-[#EAE5DC] bg-[#FDFCFA] p-6 space-y-3">
-                <div className="w-8 h-8 bg-[#111313] text-[#FDFCFA] font-mono text-xs flex items-center justify-center font-bold">
+                <div className="w-8 h-8 bg-[#111313] text-[#FDFCFA] font-mono text-[11px] tracking-[0.08em] flex items-center justify-center font-medium">
                   02
                 </div>
-                <h3 className="font-serif text-xl text-[#111313]">Concreto UHPC (&gt;65 MPa)</h3>
-                <p className="text-xs text-[#5C5C57] leading-relaxed">
+                <h3 className="font-serif text-[25px] leading-[1.15] tracking-[-0.015em] font-normal text-[#111313]">Concreto UHPC (&gt;65 MPa)</h3>
+                <p className="font-sans text-[13px] text-[#5C5C57] leading-[1.65]">
                   Mezcla mineral de ultra alto desempeño con agregados seleccionados, curado húmedo de 28 días y resistencia cuatro veces superior al concreto tradicional.
                 </p>
               </div>
 
               <div className="border border-[#EAE5DC] bg-[#FDFCFA] p-6 space-y-3">
-                <div className="w-8 h-8 bg-[#111313] text-[#FDFCFA] font-mono text-xs flex items-center justify-center font-bold">
+                <div className="w-8 h-8 bg-[#111313] text-[#FDFCFA] font-mono text-[11px] tracking-[0.08em] flex items-center justify-center font-medium">
                   03
                 </div>
-                <h3 className="font-serif text-xl text-[#111313]">Sellado Nanométrico Hidrófugo</h3>
-                <p className="text-xs text-[#5C5C57] leading-relaxed">
+                <h3 className="font-serif text-[25px] leading-[1.15] tracking-[-0.015em] font-normal text-[#111313]">Sellado Nanométrico Hidrófugo</h3>
+                <p className="font-sans text-[13px] text-[#5C5C57] leading-[1.65]">
                   Tratamiento mate invisible que sella el poro capilar sin alterar la textura mineral, protegiendo la pieza contra humedad, manchas y rayos UV en exteriores.
                 </p>
               </div>
@@ -1019,15 +1019,15 @@ Dirección: ${customerForm.address || 'Por definir'}
               {/* Columna Izquierda: Asesoría Directa por WhatsApp */}
               <div className="lg:col-span-6 space-y-6">
                 <div>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-[#8C7A5E] block mb-1">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#8C7A5E] block mb-1.5">
                     Atención Inmediata
                   </span>
-                  <h2 className="font-serif text-3xl sm:text-4xl text-[#111313]">
-                    COMPRA Y ASESORÍA PERSONALIZADA
+                  <h2 className="font-serif text-4xl sm:text-[52px] leading-[1.04] tracking-[-0.02em] font-normal text-[#111313]">
+                    Compra y asesoría <em className="italic">personalizada</em>
                   </h2>
                 </div>
 
-                <p className="text-sm text-[#5C5C57] font-light leading-relaxed">
+                <p className="font-sans text-[15px] text-[#5C5C57] font-normal leading-[1.68]">
                   ¿Buscas una cotización para un proyecto de arquitectura, medidas especiales o deseas consultar disponibilidad inmediata? Escríbenos directamente a nuestra línea de WhatsApp.
                 </p>
 
@@ -1038,12 +1038,12 @@ Dirección: ${customerForm.address || 'Por definir'}
                       <MessageSquare className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-serif text-lg text-[#111313]">Canal Comercial Oficial</h3>
-                      <p className="font-mono text-xs text-[#5C5C57]">+57 310 820 4522</p>
+                      <h3 className="font-serif text-2xl leading-[1.15] font-normal text-[#111313]">Canal Comercial Oficial</h3>
+                      <p className="font-mono text-xs tracking-[0.04em] text-[#5C5C57]">+57 310 820 4522</p>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#5C5C57]">
+                  <p className="font-sans text-[13px] text-[#5C5C57] leading-relaxed">
                     Atención personalizada de lunes a sábado de 8:00 AM a 6:00 PM. Despachos y visitas a taller en Bogotá con cita previa.
                   </p>
 
@@ -1051,7 +1051,7 @@ Dirección: ${customerForm.address || 'Por definir'}
                     href={`https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent('Hola CRUDA, deseo consultar sobre sus materas de concreto.')}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 w-full py-3 bg-[#25D366] hover:bg-[#20ba5a] text-[#111313] font-mono text-xs uppercase tracking-widest font-bold transition-colors"
+                    className="inline-flex items-center justify-center gap-2 w-full py-3 bg-[#25D366] hover:bg-[#20ba5a] text-[#111313] font-sans text-[12px] uppercase tracking-[0.12em] font-semibold transition-colors"
                   >
                     <MessageSquare className="w-4 h-4" />
                     <span>Iniciar Chat en WhatsApp</span>
@@ -1072,7 +1072,7 @@ Dirección: ${customerForm.address || 'Por definir'}
 
               {/* Columna Derecha: Formulario de Consulta Simple */}
               <div className="lg:col-span-6 bg-[#FAF8F5] border border-[#EAE5DC] p-6 sm:p-8">
-                <h3 className="font-serif text-xl text-[#111313] mb-4">Enviar Mensaje al Taller</h3>
+                <h3 className="font-serif text-[26px] leading-[1.15] tracking-[-0.015em] font-normal text-[#111313] mb-4">Enviar mensaje al taller</h3>
                 <form onSubmit={handleContactSubmit} className="space-y-4">
                   <div>
                     <label className="block font-mono text-[10px] uppercase tracking-wider text-[#5C5C57] mb-1">
@@ -1139,7 +1139,7 @@ Dirección: ${customerForm.address || 'Por definir'}
                   <button
                     type="submit"
                     disabled={isSubmittingContact}
-                    className="w-full py-3 bg-[#111313] hover:bg-[#2B2D2D] disabled:opacity-50 text-[#FDFCFA] font-mono text-xs uppercase tracking-widest font-semibold transition-colors"
+                    className="w-full py-3 bg-[#111313] hover:bg-[#2B2D2D] disabled:opacity-50 text-[#FDFCFA] font-sans text-[12px] uppercase tracking-[0.12em] font-semibold transition-colors"
                   >
                     {isSubmittingContact ? 'Enviando...' : 'Enviar Consulta'}
                   </button>
@@ -1153,14 +1153,14 @@ Dirección: ${customerForm.address || 'Por definir'}
       {/* ═══════════════════════════════════════════════════════════════════════
           7. FOOTER SOBRIO CON ENLACES A UTILIDADES (Rastreo & Modo Admin)
          ═══════════════════════════════════════════════════════════════════════ */}
-      <footer className="border-t border-[#EAE5DC] bg-[#FAF8F5] py-12 text-[#8C8C87] font-mono text-xs">
+      <footer className="border-t border-[#EAE5DC] bg-[#FAF8F5] py-12 text-[#8C8C87] font-sans text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <span className="font-serif text-lg tracking-widest text-[#111313] font-bold">CRUDA</span>
-            <span>· Concreto como Expresión de Diseño</span>
+            <span className="font-sans text-base tracking-[0.32em] uppercase text-[#F1F0EB] font-semibold">CRUDA</span>
+            <span className="font-mono text-[11px] text-[#A7A7A2]">· Concreto como Expresión de Diseño</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 text-[11px] uppercase tracking-wider">
+          <div className="flex flex-wrap items-center gap-6 text-[11px] font-medium uppercase tracking-[0.1em]">
             <a href="#visualizador-3d" className="hover:text-[#F1F0EB]">Explorar 3D</a>
             <a href="#coleccion" className="hover:text-[#F1F0EB]">Catálogo</a>
             <a href="#fabricacion" className="hover:text-[#F1F0EB]">Fabricación</a>
@@ -1335,10 +1335,10 @@ Dirección: ${customerForm.address || 'Por definir'}
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-[#8C7A5E]">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8C7A5E]">
                       {activeProduct.reference} · {activeProduct.collection}
                     </span>
-                    <h2 className="font-serif text-2xl sm:text-3xl text-[#111313]">
+                    <h2 className="font-serif text-3xl sm:text-[36px] leading-[1.06] tracking-[-0.02em] font-normal text-[#111313] mt-0.5">
                       {activeProduct.name}
                     </h2>
                   </div>
@@ -1353,7 +1353,7 @@ Dirección: ${customerForm.address || 'Por definir'}
                   </form>
                 </div>
 
-                <p className="text-xs sm:text-sm text-[#5C5C57] leading-relaxed">
+                <p className="font-sans text-[13px] sm:text-sm text-[#5C5C57] leading-[1.65]">
                   {activeProduct.description}
                 </p>
 
@@ -1437,9 +1437,9 @@ Dirección: ${customerForm.address || 'Por definir'}
               <div className="pt-4 border-t border-[#EAE5DC] space-y-3">
                 <div className="flex items-baseline justify-between">
                   <span className="font-mono text-[10px] uppercase text-[#8C8C87]">Total</span>
-                  <span className="font-serif text-2xl text-[#111313]">
+                  <span className="font-serif text-[28px] leading-none tracking-[-0.015em] font-normal text-[#111313]">
                     ${(activePriceCop * modalQty).toLocaleString('es-CO')}{' '}
-                    <span className="font-mono text-xs text-[#8C7A5E]">COP</span>
+                    <span className="font-mono text-xs tracking-[0.08em] text-[#8C7A5E]">COP</span>
                   </span>
                 </div>
 
@@ -1447,7 +1447,7 @@ Dirección: ${customerForm.address || 'Por definir'}
                   <button
                     type="button"
                     onClick={handleProductWhatsApp}
-                    className="py-3 px-4 bg-[#25D366] hover:bg-[#20ba5a] text-[#111313] font-mono text-[11px] uppercase tracking-wider font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    className="py-3 px-4 bg-[#25D366] hover:bg-[#20ba5a] text-[#111313] font-sans text-[11px] uppercase tracking-[0.1em] font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <MessageSquare className="w-4 h-4" />
                     <span>Pedir por WhatsApp</span>
@@ -1470,7 +1470,7 @@ Dirección: ${customerForm.address || 'Por definir'}
                       });
                       productDialogRef.current?.close();
                     }}
-                    className="py-3 px-4 bg-[#111313] hover:bg-[#2B2D2D] text-[#FDFCFA] font-mono text-[11px] uppercase tracking-wider font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    className="py-3 px-4 bg-[#111313] hover:bg-[#2B2D2D] text-[#FDFCFA] font-sans text-[11px] uppercase tracking-[0.1em] font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <ShoppingBag className="w-4 h-4" />
                     <span>Añadir al Carrito</span>

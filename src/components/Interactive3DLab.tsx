@@ -629,10 +629,10 @@ export const Interactive3DLab: React.FC<Props> = ({
     labMode === 'stl-model' && selectedStlObj && selectedStlObj.precio > 0
       ? selectedStlObj.precio
       : labMode === 'procedural-octagon'
-      ? 235000
-      : labMode === 'procedural-cone'
-      ? 290000
-      : 185000;
+        ? 235000
+        : labMode === 'procedural-cone'
+          ? 290000
+          : 185000;
 
   const computedPrice = Math.round((currentBasePrice * SCALE_SPECS[selectedScale].multiplier) / 1000) * 1000;
 
@@ -640,19 +640,19 @@ export const Interactive3DLab: React.FC<Props> = ({
     labMode === 'stl-model' && selectedStlObj
       ? selectedStlObj.nombre
       : labMode === 'procedural-octagon'
-      ? 'Prisma Octagonal'
-      : labMode === 'procedural-cone'
-      ? 'Cono Truncado'
-      : 'Cilindro Puro';
+        ? 'Prisma Octagonal'
+        : labMode === 'procedural-cone'
+          ? 'Cono Truncado'
+          : 'Cilindro Puro';
 
   const activeModelCode =
     labMode === 'stl-model' && selectedStlObj
       ? `STL-${selectedStlObj.id.slice(-4).toUpperCase()}`
       : labMode === 'procedural-octagon'
-      ? 'CR-002'
-      : labMode === 'procedural-cone'
-      ? 'CR-003'
-      : 'CR-001';
+        ? 'CR-002'
+        : labMode === 'procedural-cone'
+          ? 'CR-003'
+          : 'CR-001';
 
   const activeModelDescription =
     labMode === 'stl-model' && selectedStlObj?.descripcion
@@ -699,8 +699,8 @@ export const Interactive3DLab: React.FC<Props> = ({
             <Sparkles className="w-3.5 h-3.5 text-[#D95D24]" aria-hidden="true" />
             <span>Estudio 3D en Tiempo Real · Catálogo STL</span>
           </div>
-          <h2 className="font-serif text-3xl sm:text-5xl tracking-tight text-white drop-shadow">
-            MATERAS <span className="font-light text-[#C4CFD6]">En tu ambiente</span>
+          <h2 className="font-serif text-4xl sm:text-6xl leading-[1.02] tracking-[-0.02em] font-normal text-white drop-shadow">
+            Materas <em className="italic text-[#C4CFD6]">en tu ambiente</em>
           </h2>
 
           {/* Galería de Miniaturas de Escenarios de Fondo */}
@@ -718,11 +718,10 @@ export const Interactive3DLab: React.FC<Props> = ({
                     key={scene.id}
                     type="button"
                     onClick={() => setSelectedSceneId(scene.id)}
-                    className={`group relative flex items-center gap-2.5 p-1.5 pr-3.5 rounded-lg border backdrop-blur-md transition-all text-left ${
-                      isSelected
-                        ? 'border-[#D95D24] bg-[#11161A]/90 ring-2 ring-[#D95D24]/40 shadow-lg scale-[1.02]'
-                        : 'border-white/20 bg-[#11161A]/65 hover:border-white/50 hover:bg-[#11161A]/85'
-                    }`}
+                    className={`group relative flex items-center gap-2.5 p-1.5 pr-3.5 rounded-lg border backdrop-blur-md transition-all text-left ${isSelected
+                      ? 'border-[#D95D24] bg-[#11161A]/90 ring-2 ring-[#D95D24]/40 shadow-lg scale-[1.02]'
+                      : 'border-white/20 bg-[#11161A]/65 hover:border-white/50 hover:bg-[#11161A]/85'
+                      }`}
                   >
                     <img
                       src={scene.imageUrl}
@@ -744,11 +743,10 @@ export const Interactive3DLab: React.FC<Props> = ({
               {/* Opción para subir foto propia del cliente */}
               <label
                 title="Sube una foto de tu sala o terraza para probar la matera"
-                className={`cursor-pointer flex items-center gap-2 px-3.5 py-2.5 rounded-lg border backdrop-blur-md transition-all ${
-                  selectedSceneId === 'custom'
-                    ? 'border-[#D95D24] bg-[#11161A]/90 ring-2 ring-[#D95D24]/40 text-white'
-                    : 'border-white/20 bg-[#11161A]/65 hover:border-white/50 text-[#D5DFE5]'
-                }`}
+                className={`cursor-pointer flex items-center gap-2 px-3.5 py-2.5 rounded-lg border backdrop-blur-md transition-all ${selectedSceneId === 'custom'
+                  ? 'border-[#D95D24] bg-[#11161A]/90 ring-2 ring-[#D95D24]/40 text-white'
+                  : 'border-white/20 bg-[#11161A]/65 hover:border-white/50 text-[#D5DFE5]'
+                  }`}
               >
                 <input
                   type="file"
@@ -774,10 +772,10 @@ export const Interactive3DLab: React.FC<Props> = ({
               <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#B6A17E] block mb-1">
                 {activeModelCode}
               </span>
-              <h3 className="font-serif text-2xl sm:text-3xl font-bold leading-tight text-white">
+              <h3 className="font-serif text-3xl sm:text-[34px] font-normal leading-[1.08] tracking-[-0.015em] text-white">
                 {activeModelTitle}
               </h3>
-              <p className="mt-2.5 text-xs text-[#C4CFD6] leading-relaxed font-light">
+              <p className="mt-2.5 font-sans text-[13px] text-[#C4CFD6] leading-[1.6] font-normal">
                 {activeModelDescription}
               </p>
             </div>
@@ -813,11 +811,10 @@ export const Interactive3DLab: React.FC<Props> = ({
                     key={sz}
                     type="button"
                     onClick={() => setSelectedScale(sz)}
-                    className={`py-2 px-3 font-mono text-xs uppercase transition-all border ${
-                      selectedScale === sz
-                        ? 'border-[#D95D24] bg-[#D95D24] text-white font-bold shadow-sm'
-                        : 'border-white/20 bg-white/5 text-[#C4CFD6] hover:border-white'
-                    }`}
+                    className={`py-2 px-3 font-mono text-xs uppercase transition-all border ${selectedScale === sz
+                      ? 'border-[#D95D24] bg-[#D95D24] text-white font-bold shadow-sm'
+                      : 'border-white/20 bg-white/5 text-[#C4CFD6] hover:border-white'
+                      }`}
                   >
                     {sz}
                   </button>
@@ -830,9 +827,9 @@ export const Interactive3DLab: React.FC<Props> = ({
               <span className="block font-mono text-[10px] uppercase tracking-widest text-[#9AA8B2]">
                 Precio estimado
               </span>
-              <div className="mt-1 font-serif text-3xl font-bold text-white">
+              <div className="mt-1 font-serif text-[34px] leading-none font-normal tracking-[-0.015em] text-white">
                 ${computedPrice.toLocaleString('es-CO')}{' '}
-                <span className="text-xs font-mono font-normal text-[#B6A17E]">COP</span>
+                <span className="text-xs font-mono font-normal tracking-[0.08em] text-[#B6A17E]">COP</span>
               </div>
             </div>
           </div>
@@ -932,11 +929,10 @@ export const Interactive3DLab: React.FC<Props> = ({
                         setLabMode('stl-model');
                         onSelectStlUrl(m.archivoUrl);
                       }}
-                      className={`w-full text-left py-2 px-3 border-l-2 transition-all flex items-center justify-between gap-2 ${
-                        isActive
-                          ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
-                          : 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
-                      }`}
+                      className={`w-full text-left py-2 px-3 border-l-2 transition-all flex items-center justify-between gap-2 ${isActive
+                        ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
+                        : 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
+                        }`}
                     >
                       <span className="text-xs truncate">{m.nombre}</span>
                       <span className="font-mono text-[10px] shrink-0 text-[#9AA8B2]">
@@ -960,11 +956,10 @@ export const Interactive3DLab: React.FC<Props> = ({
                         setUserPickedMode(true);
                         setLabMode(proc.id);
                       }}
-                      className={`w-full text-left py-1.5 px-3 border-l-2 transition-all text-xs ${
-                        isActive
-                          ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
-                          : 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
-                      }`}
+                      className={`w-full text-left py-1.5 px-3 border-l-2 transition-all text-xs ${isActive
+                        ? 'border-[#D95D24] bg-white/10 text-white font-semibold'
+                        : 'border-transparent hover:border-white/40 text-[#B4C0C8] hover:text-white hover:bg-white/5'
+                        }`}
                     >
                       {proc.label}
                     </button>
@@ -994,29 +989,26 @@ export const Interactive3DLab: React.FC<Props> = ({
                     >
                       <div className="flex items-center gap-2.5">
                         <span
-                          className={`w-4 h-4 rounded-full border transition-transform ${
-                            isSelected
-                              ? 'border-white scale-110 ring-2 ring-white/30'
-                              : 'border-white/25'
-                          }`}
+                          className={`w-4 h-4 rounded-full border transition-transform ${isSelected
+                            ? 'border-white scale-110 ring-2 ring-white/30'
+                            : 'border-white/25'
+                            }`}
                           style={{ backgroundColor: c.hex }}
                         />
                         <span
-                          className={`text-xs transition-colors ${
-                            isSelected
-                              ? 'font-bold text-white'
-                              : 'text-[#B4C0C8] group-hover:text-white'
-                          }`}
+                          className={`text-xs transition-colors ${isSelected
+                            ? 'font-bold text-white'
+                            : 'text-[#B4C0C8] group-hover:text-white'
+                            }`}
                         >
                           {c.name}
                         </span>
                       </div>
                       <span
-                        className={`h-[2px] transition-all ${
-                          isSelected
-                            ? 'w-7 bg-[#D95D24]'
-                            : 'w-0 bg-transparent group-hover:w-3 group-hover:bg-white/40'
-                        }`}
+                        className={`h-[2px] transition-all ${isSelected
+                          ? 'w-7 bg-[#D95D24]'
+                          : 'w-0 bg-transparent group-hover:w-3 group-hover:bg-white/40'
+                          }`}
                       />
                     </button>
                   );
@@ -1084,9 +1076,8 @@ export const Interactive3DLab: React.FC<Props> = ({
       {/* Capa nativa de overlay durante Realidad Aumentada (WebXR) */}
       <div
         id="cruda-ar-dom-overlay"
-        className={`fixed inset-0 pointer-events-none z-50 flex flex-col justify-between p-6 ${
-          arActive ? 'block' : 'hidden'
-        }`}
+        className={`fixed inset-0 pointer-events-none z-50 flex flex-col justify-between p-6 ${arActive ? 'block' : 'hidden'
+          }`}
       >
         <div className="pointer-events-auto bg-[#111313]/90 backdrop-blur px-4 py-2.5 border border-[#B6A17E]/40 text-center max-w-md mx-auto">
           <p className="font-mono text-xs text-[#F1F0EB]">{arGuide}</p>
