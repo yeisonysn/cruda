@@ -739,7 +739,10 @@ app.post('/api/ai-reports/send', verifyToken, async (req, res) => {
 // ─── Puente con Agente de Ventas IA en n8n (Gemini + Postgres Blindado) ────
 
 const N8N_CHAT_WEBHOOK_URL =
-  process.env.N8N_CHAT_WEBHOOK_URL || 'http://127.0.0.1:5678/webhook/cruda-agente-ventas/chat';
+  process.env.N8N_CHAT_WEBHOOK_URL ||
+  (IS_VERCEL
+    ? 'https://a6aed97ff54e32.app.lhr.life/webhook/cruda-agente-ventas/chat'
+    : 'http://127.0.0.1:5678/webhook/cruda-agente-ventas/chat');
 
 app.post('/api/ai-chat', async (req, res) => {
   const { chatInput, sessionId } = req.body as { chatInput?: string; sessionId?: string };
