@@ -138,7 +138,7 @@ export const CrudaAiChatDrawer: React.FC<CrudaAiChatDrawerProps> = ({ isOpen, on
       const defaultCandidates = [
         customWebhook,
         '/api/ai-chat',
-        'https://yrotu-138-97-82-6.free.pinggy.net/webhook/cruda-agente-ventas/chat',
+        'https://cwhmt-181-134-1-247.free.pinggy.net/webhook/cruda-agente-ventas/chat',
         '/n8n-webhook/cruda-agente-ventas/chat',
         'http://localhost:5678/webhook/cruda-agente-ventas/chat',
       ].filter(Boolean) as string[];
