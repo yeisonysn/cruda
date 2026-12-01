@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import {
   isMailerConfigured,
+  sendAiReportEmail,
   sendContactEmails,
   sendOrderCreatedEmails,
   sendOrderStatusEmail,
@@ -696,6 +697,43 @@ app.post('/api/admin/email/test', verifyToken, async (req, res) => {
     return;
   }
   res.json({ ok: true, to: result.to, mensaje: `Correo de prueba enviado a ${result.to}.` });
+});
+
+// Enviar informe generado por IA desde crudacrd@gmail.com a correos personales
+app.post('/api/ai-reports/send', verifyToken, async (req, res) => {
+  const { title, markdownBody, summary, agentName, category, recipients } = (req.body || {}) as {
+    title?: string;
+    markdownBody?: string;
+    summary?: string;
+    agentName?: string;
+    category?: string;
+    recipients?: string[];
+  };
+
+  if (!title?.trim() || !markdownBody?.trim()) {
+    res.status(400).json({ error: 'Los campos title y markdownBody son obligatorios.' });
+    return;
+  }
+
+  const result = await sendAiReportEmail({
+    title: title.trim(),
+    markdownBody: markdownBody.trim(),
+    summary: summary?.trim(),
+    agentName: agentName?.trim(),
+    category: category?.trim(),
+    recipients: Array.isArray(recipients) ? recipients : undefined,
+  });
+
+  if (!result.sent) {
+    res.status(503).json({ ok: false, recipients: result.recipients, error: result.error });
+    return;
+  }
+
+  res.json({
+    ok: true,
+    recipients: result.recipients,
+    mensaje: `Informe "${title.trim()}" enviado a ${result.recipients.join(', ')}.`,
+  });
 });
 
 // ─── Puente con Agente de Ventas IA en n8n (Gemini + Postgres Blindado) ────

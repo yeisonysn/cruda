@@ -3,6 +3,12 @@ import nodemailer, { type Transporter } from 'nodemailer';
 const GMAIL_USER = process.env.GMAIL_USER || process.env.CRUDA_CONTACT_EMAIL || 'crudacrd@gmail.com';
 const GMAIL_APP_PASSWORD = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
 const CRUDA_WHATSAPP = '573043895930';
+export const DEFAULT_AI_REPORT_RECIPIENTS = (
+  process.env.CRUDA_REPORT_RECIPIENTS || 'yeisonysn@gmail.com,jesusestenu@gmail.com'
+)
+  .split(',')
+  .map((e) => e.trim())
+  .filter(Boolean);
 
 export const isMailerConfigured = (): boolean => Boolean(GMAIL_USER && GMAIL_APP_PASSWORD);
 
@@ -125,6 +131,7 @@ export async function sendContactEmails(entry: ContactEmailPayload): Promise<{ s
     transporter.sendMail({
       from: `"CRUDA Web" <${GMAIL_USER}>`,
       to: GMAIL_USER,
+      cc: DEFAULT_AI_REPORT_RECIPIENTS,
       replyTo: entry.email || undefined,
       subject: `[CRUDA Lead] Nueva consulta de ${entry.name}`,
       html: adminHtml,
@@ -273,6 +280,7 @@ export async function sendOrderCreatedEmails(order: OrderEmailPayload): Promise<
     transporter.sendMail({
       from: `"CRUDA Pedidos" <${GMAIL_USER}>`,
       to: GMAIL_USER,
+      cc: DEFAULT_AI_REPORT_RECIPIENTS,
       replyTo: order.customer.email || undefined,
       subject: `[CRUDA Pedido] ${order.orderNumber} · ${formatCOP(order.total)}`,
       html: adminHtml,
@@ -338,6 +346,122 @@ export async function sendOrderStatusEmail(
   } catch (err: any) {
     console.error('[CRUDA Mailer] Error en sendOrderStatusEmail:', err?.message || err);
     return { sent: false, reason: err?.message || 'Error SMTP' };
+  }
+}
+
+function formatInlineMarkdown(text: string): string {
+  return escapeHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code style="background:#FAF8F5;padding:1px 5px;border:1px solid #EAE5DC;font-size:12px;">$1</code>');
+}
+
+function simpleMarkdownToHtml(markdown: string): string {
+  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
+  const htmlParts: string[] = [];
+  let inList = false;
+
+  const closeList = () => {
+    if (inList) {
+      htmlParts.push('</ul>');
+      inList = false;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeList();
+      continue;
+    }
+    if (line.startsWith('### ')) {
+      closeList();
+      htmlParts.push(
+        `<h3 style="margin:18px 0 8px 0;font-size:15px;font-weight:700;color:#111313;">${formatInlineMarkdown(line.slice(4))}</h3>`
+      );
+    } else if (line.startsWith('## ')) {
+      closeList();
+      htmlParts.push(
+        `<h2 style="margin:22px 0 10px 0;font-size:17px;font-weight:700;color:#111313;border-bottom:1px solid #EAE5DC;padding-bottom:6px;">${formatInlineMarkdown(line.slice(3))}</h2>`
+      );
+    } else if (line.startsWith('# ')) {
+      closeList();
+      htmlParts.push(
+        `<h2 style="margin:20px 0 10px 0;font-size:19px;font-weight:700;color:#111313;">${formatInlineMarkdown(line.slice(2))}</h2>`
+      );
+    } else if (line === '---' || line === '***') {
+      closeList();
+      htmlParts.push('<hr style="border:none;border-top:1px solid #EAE5DC;margin:18px 0;" />');
+    } else if (/^[-*]\s+/.test(line)) {
+      if (!inList) {
+        htmlParts.push('<ul style="margin:8px 0 14px 0;padding-left:20px;color:#191B1B;font-size:13.5px;line-height:1.65;">');
+        inList = true;
+      }
+      htmlParts.push(`<li style="margin-bottom:6px;">${formatInlineMarkdown(line.replace(/^[-*]\s+/, ''))}</li>`);
+    } else {
+      closeList();
+      htmlParts.push(
+        `<p style="margin:0 0 12px 0;font-size:13.5px;line-height:1.65;color:#333535;">${formatInlineMarkdown(line)}</p>`
+      );
+    }
+  }
+  closeList();
+  return htmlParts.join('\n');
+}
+
+export interface AiReportEmailPayload {
+  title: string;
+  markdownBody: string;
+  summary?: string;
+  agentName?: string;
+  category?: string;
+  recipients?: string[];
+}
+
+export async function sendAiReportEmail(
+  payload: AiReportEmailPayload
+): Promise<{ sent: boolean; recipients: string[]; error?: string }> {
+  const recipients =
+    payload.recipients && payload.recipients.length > 0 ? payload.recipients : DEFAULT_AI_REPORT_RECIPIENTS;
+  const transporter = getTransporter();
+  if (!transporter) {
+    return { sent: false, recipients, error: 'Falta configurar GMAIL_APP_PASSWORD en variables de entorno.' };
+  }
+
+  const agentLabel = payload.agentName || 'Agente IA CRUDA';
+  const categoryLabel = payload.category || 'Informe Estratégico IA';
+  const dateStr = new Intl.DateTimeFormat('es-CO', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'America/Bogota',
+  }).format(new Date());
+
+  const summaryBlock = payload.summary
+    ? `<div style="background-color:#FAF8F5;border-left:3px solid #B6A17E;padding:14px 16px;margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#191B1B;">
+         <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:#8C7A5E;margin-bottom:6px;font-weight:700;">Resumen Ejecutivo</div>
+         ${formatInlineMarkdown(payload.summary)}
+       </div>`
+    : '';
+
+  const bodyHtml = `
+    <div style="font-size:11px;color:#8C8C87;margin-bottom:16px;font-family:monospace;">
+      Generado por: <strong style="color:#111313;">${escapeHtml(agentLabel)}</strong> · ${escapeHtml(dateStr)} (Colombia)
+    </div>
+    ${summaryBlock}
+    ${simpleMarkdownToHtml(payload.markdownBody)}
+  `;
+
+  try {
+    await transporter.sendMail({
+      from: `"CRUDA IA · ${agentLabel}" <${GMAIL_USER}>`,
+      to: recipients.join(', '),
+      subject: `[CRUDA IA] ${payload.title}`,
+      text: `${payload.title}\n\n${payload.summary ? `Resumen: ${payload.summary}\n\n` : ''}${payload.markdownBody}`,
+      html: wrapCrudaEmail(payload.title, categoryLabel, bodyHtml),
+    });
+    return { sent: true, recipients };
+  } catch (err: any) {
+    console.error('[CRUDA Mailer] Error en sendAiReportEmail:', err?.message || err);
+    return { sent: false, recipients, error: err?.message || 'Error enviando informe IA' };
   }
 }
 
