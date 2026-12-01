@@ -12,6 +12,7 @@ import {
   Minus,
   X,
   MessageSquare,
+  Mail,
   Sparkles,
   Box,
   ShieldCheck,
@@ -31,7 +32,8 @@ import { Interactive3DLab, ServerStlMatera } from './components/Interactive3DLab
 import { StlViewer } from './components/StlViewer';
 import { CrudaAiChatDrawer } from './components/CrudaAiChatDrawer';
 
-const WHATSAPP_PHONE = '573108204522';
+const WHATSAPP_PHONE = '573043895930';
+const CONTACT_EMAIL = 'crudacrd@gmail.com';
 
 interface CartItem {
   cartItemId: string;
@@ -1039,7 +1041,7 @@ Dirección: ${customerForm.address || 'Por definir'}
                     </div>
                     <div>
                       <h3 className="font-serif text-2xl leading-[1.15] font-normal text-[#111313]">Canal Comercial Oficial</h3>
-                      <p className="font-mono text-xs tracking-[0.04em] text-[#5C5C57]">+57 310 820 4522</p>
+                      <p className="font-mono text-xs tracking-[0.04em] text-[#5C5C57]">+57 304 389 5930</p>
                     </div>
                   </div>
 
@@ -1055,6 +1057,32 @@ Dirección: ${customerForm.address || 'Por definir'}
                   >
                     <MessageSquare className="w-4 h-4" />
                     <span>Iniciar Chat en WhatsApp</span>
+                  </a>
+                </div>
+
+                {/* Tarjeta de Correo Electrónico Oficial */}
+                <div className="border border-[#EAE5DC] bg-[#FAF8F5] p-5 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-[#111313] text-[#FDFCFA] flex items-center justify-center rounded-full shrink-0">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="block font-mono text-[10px] uppercase tracking-[0.15em] text-[#8C7A5E]">
+                        Correo Oficial
+                      </span>
+                      <a
+                        href={`mailto:${CONTACT_EMAIL}`}
+                        className="font-mono text-xs tracking-[0.04em] text-[#111313] hover:text-[#8C7A5E] transition-colors"
+                      >
+                        {CONTACT_EMAIL}
+                      </a>
+                    </div>
+                  </div>
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Consulta CRUDA — Materas de Concreto')}`}
+                    className="px-3.5 py-2 border border-[#111313] text-[#111313] hover:bg-[#111313] hover:text-[#FDFCFA] font-mono text-[10px] uppercase tracking-[0.12em] transition-colors shrink-0"
+                  >
+                    Escribir
                   </a>
                 </div>
 
@@ -1164,7 +1192,10 @@ Dirección: ${customerForm.address || 'Por definir'}
             <a href="#visualizador-3d" className="hover:text-[#F1F0EB]">Explorar 3D</a>
             <a href="#coleccion" className="hover:text-[#F1F0EB]">Catálogo</a>
             <a href="#fabricacion" className="hover:text-[#F1F0EB]">Fabricación</a>
-            <a href="#contacto" className="hover:text-[#F1F0EB]">Contacto</a>
+            <a href="#contacto" className="hover:text-[#111313]">Contacto</a>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-[#111313] lowercase tracking-normal font-mono">
+              {CONTACT_EMAIL}
+            </a>
             <button
               onClick={() => trackingDialogRef.current?.showModal()}
               className="text-[#8C7A5E] hover:underline"

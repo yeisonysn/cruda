@@ -155,7 +155,7 @@ export const Interactive3DLab: React.FC<Props> = ({
   onSelectStlUrl,
   onAddCustomToCart,
   onOpenAdminModal,
-  whatsappPhone = '573108204522',
+  whatsappPhone = '573043895930',
 }) => {
   const [labMode, setLabMode] = useState<LabMode>(stlMateras.length > 0 ? 'stl-model' : 'procedural-cylinder');
   const [userPickedMode, setUserPickedMode] = useState<boolean>(false);

@@ -638,6 +638,8 @@ app.patch('/api/admin/orders/:id/status', verifyToken, (req, res) => {
 
 // ─── Contacto & Cotizaciones Arquitectónicas ────────────────────────────────
 
+const CONTACT_EMAIL = process.env.CRUDA_CONTACT_EMAIL || 'crudacrd@gmail.com';
+
 app.post('/api/contact', (req, res) => {
   const { name, email, phone, projectType, city, message, acceptedPrivacy } = req.body as Record<string, unknown>;
   if (!name || (!email && !phone) || !message) {
@@ -649,6 +651,7 @@ app.post('/api/contact', (req, res) => {
   const entry = {
     id: `msg_${Date.now()}`,
     storeId: 'store_cruda_main',
+    recipientEmail: CONTACT_EMAIL,
     name: String(name).trim(),
     email: String(email || '').trim(),
     phone: String(phone || '').trim(),
@@ -661,7 +664,10 @@ app.post('/api/contact', (req, res) => {
   contacts.unshift(entry);
   writeJsonFile(CONTACT_FILE, contacts);
 
-  res.status(201).json({ mensaje: 'Solicitud recibida. Nuestro equipo de arquitectura te contactará en menos de 24 horas hábiles.', entry });
+  res.status(201).json({
+    mensaje: `Solicitud recibida. Nuestro equipo te contactará pronto desde ${CONTACT_EMAIL}.`,
+    entry,
+  });
 });
 
 // ─── Puente con Agente de Ventas IA en n8n (Gemini + Postgres Blindado) ────
@@ -679,6 +685,8 @@ app.post('/api/ai-chat', async (req, res) => {
   const cleanSessionId = String(sessionId || `cruda-web-${Date.now()}`).trim();
 
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
     const n8nRes = await fetch(N8N_CHAT_WEBHOOK_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -687,7 +695,8 @@ app.post('/api/ai-chat', async (req, res) => {
         sessionId: cleanSessionId,
         chatInput: String(chatInput).trim(),
       }),
-    });
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeout));
 
     const rawText = await n8nRes.text();
     let parsed: Record<string, unknown> = {};

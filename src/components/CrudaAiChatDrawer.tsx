@@ -55,6 +55,8 @@ export const CrudaAiChatDrawer: React.FC<CrudaAiChatDrawerProps> = ({ isOpen, on
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Cachea el endpoint que ya respondió bien para evitar reintentar URLs caídas en cada mensaje
+  const workingEndpointRef = useRef<string | null>(null);
 
   useEffect(() => {
     try {
@@ -107,67 +109,87 @@ export const CrudaAiChatDrawer: React.FC<CrudaAiChatDrawerProps> = ({ isOpen, on
 
     try {
       let replyText = '';
-      const payload = {
+      const n8nPayload = {
         action: 'sendMessage',
         sessionId,
         chatInput: cleanText,
       };
+      const apiPayload = {
+        chatInput: cleanText,
+        sessionId,
+      };
 
-      // 1. Intenta vía backend (/api/ai-chat)
-      const res = await fetch('/api/ai-chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chatInput: cleanText,
-          sessionId,
-        }),
-      }).catch(() => null);
+      const fetchWithTimeout = async (url: string, body: unknown, timeoutMs: number) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timer);
+        }
+      };
 
-      if (res && res.ok) {
-        const data = await res.json();
-        replyText = data.reply || 'Recibido.';
-      } else {
-        // 2. Fallback para Vite local (/n8n-webhook) o desde Vercel conectando al n8n local del navegador (http://localhost:5678)
-        const customWebhook = (import.meta as any).env?.VITE_N8N_WEBHOOK_URL;
-        const candidateUrls = [
-          customWebhook,
-          '/n8n-webhook/cruda-agente-ventas/chat',
-          'http://localhost:5678/webhook/cruda-agente-ventas/chat',
-        ].filter(Boolean) as string[];
+      const customWebhook = (import.meta as any).env?.VITE_N8N_WEBHOOK_URL as string | undefined;
+      const defaultCandidates = [
+        customWebhook,
+        '/api/ai-chat',
+        '/n8n-webhook/cruda-agente-ventas/chat',
+        'http://localhost:5678/webhook/cruda-agente-ventas/chat',
+      ].filter(Boolean) as string[];
 
-        let connected = false;
-        let lastErr = 'Error comunicándose con el agente de n8n.';
+      // Si ya sabemos qué endpoint funcionó antes, probarlo primero
+      const orderedUrls = workingEndpointRef.current
+        ? [
+            workingEndpointRef.current,
+            ...defaultCandidates.filter((u) => u !== workingEndpointRef.current),
+          ]
+        : defaultCandidates;
 
-        for (const url of candidateUrls) {
-          try {
-            const directRes = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-            });
-            const contentType = directRes.headers.get('content-type') || '';
-            if (!contentType.includes('application/json')) continue;
+      let connected = false;
+      let lastErr = 'Error comunicándose con el agente de n8n.';
 
-            const directData = await directRes.json();
-            if (directRes.ok) {
-              replyText =
-                directData.output ||
-                directData.text ||
-                (Array.isArray(directData) && directData[0]?.output) ||
+      for (const url of orderedUrls) {
+        const isBackendProxy = url === '/api/ai-chat';
+        try {
+          const res = await fetchWithTimeout(
+            url,
+            isBackendProxy ? apiPayload : n8nPayload,
+            25000
+          );
+          const contentType = res.headers.get('content-type') || '';
+          if (!contentType.includes('application/json')) continue;
+
+          const data = await res.json();
+          if (res.ok) {
+            replyText = isBackendProxy
+              ? data.reply || 'Recibido.'
+              : data.output ||
+                data.text ||
+                (Array.isArray(data) && data[0]?.output) ||
                 'Recibido.';
-              connected = true;
-              break;
-            } else {
-              lastErr = directData.message || directData.error || lastErr;
+            workingEndpointRef.current = url;
+            connected = true;
+            break;
+          } else {
+            lastErr = data.message || data.error || lastErr;
+            if (workingEndpointRef.current === url) {
+              workingEndpointRef.current = null;
             }
-          } catch {
-            // Probar siguiente URL candidata
+          }
+        } catch {
+          if (workingEndpointRef.current === url) {
+            workingEndpointRef.current = null;
           }
         }
+      }
 
-        if (!connected) {
-          throw new Error(lastErr);
-        }
+      if (!connected) {
+        throw new Error(lastErr);
       }
 
       const assistantMsg: ChatMessage = {
