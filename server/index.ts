@@ -6,6 +6,13 @@ import fs from 'fs';
 import jwt from 'jsonwebtoken';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import {
+  isMailerConfigured,
+  sendContactEmails,
+  sendOrderCreatedEmails,
+  sendOrderStatusEmail,
+  sendTestEmail,
+} from './mailer.js';
 
 dotenv.config();
 
@@ -441,7 +448,7 @@ const FINISH_SURCHARGES: Record<string, number> = {
   'Terracota Fuego': 18000,
 };
 
-app.post('/api/orders', (req, res) => {
+app.post('/api/orders', async (req, res) => {
   const idempotencyKey = req.headers['idempotency-key'] as string | undefined;
   const orders = readOrders();
 
@@ -577,7 +584,9 @@ app.post('/api/orders', (req, res) => {
   orders.unshift(newOrder);
   writeOrders(orders);
 
-  res.status(201).json({ order: newOrder });
+  const emailResult = await sendOrderCreatedEmails(newOrder);
+
+  res.status(201).json({ order: newOrder, emailNotified: emailResult.sent });
 });
 
 // Consultar pedido público por número de orden
@@ -602,7 +611,7 @@ app.get('/api/admin/orders', verifyToken, (_req, res) => {
 });
 
 // Cambiar estado de pedido respetando matriz de transiciones (M07)
-app.patch('/api/admin/orders/:id/status', verifyToken, (req, res) => {
+app.patch('/api/admin/orders/:id/status', verifyToken, async (req, res) => {
   const { id } = req.params;
   const { toStatus, note } = req.body as { toStatus?: OrderStatus; note?: string };
   const orders = readOrders();
@@ -633,14 +642,15 @@ app.patch('/api/admin/orders/:id/status', verifyToken, (req, res) => {
   currentOrder.updatedAt = now;
 
   writeOrders(orders);
-  res.json({ order: currentOrder });
+  const emailResult = await sendOrderStatusEmail(currentOrder, note?.trim());
+  res.json({ order: currentOrder, emailNotified: emailResult.sent });
 });
 
 // ─── Contacto & Cotizaciones Arquitectónicas ────────────────────────────────
 
-const CONTACT_EMAIL = process.env.CRUDA_CONTACT_EMAIL || 'crudacrd@gmail.com';
+const CONTACT_EMAIL = process.env.GMAIL_USER || process.env.CRUDA_CONTACT_EMAIL || 'crudacrd@gmail.com';
 
-app.post('/api/contact', (req, res) => {
+app.post('/api/contact', async (req, res) => {
   const { name, email, phone, projectType, city, message, acceptedPrivacy } = req.body as Record<string, unknown>;
   if (!name || (!email && !phone) || !message) {
     res.status(400).json({ error: 'Nombre, teléfono o correo y mensaje son obligatorios.' });
@@ -664,10 +674,28 @@ app.post('/api/contact', (req, res) => {
   contacts.unshift(entry);
   writeJsonFile(CONTACT_FILE, contacts);
 
+  const emailResult = await sendContactEmails(entry);
+
   res.status(201).json({
     mensaje: `Solicitud recibida. Nuestro equipo te contactará pronto desde ${CONTACT_EMAIL}.`,
     entry,
+    emailNotified: emailResult.sent,
   });
+});
+
+// Probar conexión de correo Gmail (Admin)
+app.post('/api/admin/email/test', verifyToken, async (req, res) => {
+  const { to } = (req.body || {}) as { to?: string };
+  const result = await sendTestEmail(to);
+  if (!result.sent) {
+    res.status(503).json({
+      ok: false,
+      configured: isMailerConfigured(),
+      error: result.error,
+    });
+    return;
+  }
+  res.json({ ok: true, to: result.to, mensaje: `Correo de prueba enviado a ${result.to}.` });
 });
 
 // ─── Puente con Agente de Ventas IA en n8n (Gemini + Postgres Blindado) ────
