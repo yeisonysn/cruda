@@ -741,7 +741,7 @@ app.post('/api/ai-reports/send', verifyToken, async (req, res) => {
 const N8N_CHAT_WEBHOOK_URL =
   process.env.N8N_CHAT_WEBHOOK_URL ||
   (IS_VERCEL
-    ? 'https://cwhmt-181-134-1-247.free.pinggy.net/webhook/cruda-agente-ventas/chat'
+    ? 'https://odfpd-181-134-1-247.free.pinggy.net/webhook/cruda-agente-ventas/chat'
     : 'http://127.0.0.1:5678/webhook/cruda-agente-ventas/chat');
 
 app.post('/api/ai-chat', async (req, res) => {
