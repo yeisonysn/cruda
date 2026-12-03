@@ -22,16 +22,13 @@
   }
 
   body {
-    font-family: 'Manrope', system-ui, -apple-system, sans-serif;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    font-family: 'Montserrat', system-ui, -apple-system, sans-serif;
   }
 
-  /* Instrument Serif es una display de peso óptico único (400 + itálica):
-     evitamos faux-bold del navegador para mantener sus serifas arquitectónicas nítidas */
+  /* Libre Baskerville para títulos y elementos destacados (400, 400i, 700) */
   .font-serif,
   .font-display {
-    font-weight: 400;
-    font-synthesis-weight: none;
+    font-family: 'Libre Baskerville', Georgia, serif;
   }
 
   /* IBM Plex Mono con cifras tabulares para cotas, precios y especificaciones */

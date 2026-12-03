@@ -138,7 +138,7 @@ export const CrudaAiChatDrawer: React.FC<CrudaAiChatDrawerProps> = ({ isOpen, on
       const defaultCandidates = [
         customWebhook,
         '/api/ai-chat',
-        'https://odfpd-181-134-1-247.free.pinggy.net/webhook/cruda-agente-ventas/chat',
+        'https://bnrzu-200-91-194-152.free.pinggy.net/webhook/cruda-agente-ventas/chat',
         '/n8n-webhook/cruda-agente-ventas/chat',
         'http://localhost:5678/webhook/cruda-agente-ventas/chat',
       ].filter(Boolean) as string[];
@@ -371,7 +371,7 @@ export const CrudaAiChatDrawer: React.FC<CrudaAiChatDrawerProps> = ({ isOpen, on
             onChange={(e) => setInput(e.target.value)}
             disabled={isLoading}
             placeholder="Pregunta por materas, precios o cotiza aquí..."
-            className="flex-1 bg-[#FDFCFA] border border-[#EAE5DC] focus:border-[#111313] px-3 py-2.5 text-xs outline-none disabled:opacity-50"
+            className="flex-1 bg-[#FDFCFA] text-[#111313] placeholder:text-[#6B6B66] caret-[#111313] border border-[#D5CFC4] focus:border-[#111313] px-3 py-2.5 text-xs font-medium outline-none disabled:opacity-50"
           />
           <button
             type="submit"
