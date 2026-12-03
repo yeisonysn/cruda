@@ -48,7 +48,7 @@ interface Props {
     size: 'S' | 'M' | 'L';
     isCustomStl: boolean;
   }) => void;
-  onOpenAdminModal: () => void;
+  onOpenAdminModal?: () => void;
   whatsappPhone?: string;
 }
 
@@ -154,7 +154,6 @@ export const Interactive3DLab: React.FC<Props> = ({
   selectedStlUrl,
   onSelectStlUrl,
   onAddCustomToCart,
-  onOpenAdminModal,
   whatsappPhone = '573043895930',
 }) => {
   const [labMode, setLabMode] = useState<LabMode>(stlMateras.length > 0 ? 'stl-model' : 'procedural-cylinder');
@@ -907,14 +906,6 @@ export const Interactive3DLab: React.FC<Props> = ({
                   <Layers className="w-3.5 h-3.5 text-[#B6A17E]" />
                   Modelos .STL ({stlMateras.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={onOpenAdminModal}
-                  className="font-mono text-[10px] text-[#D95D24] hover:underline font-semibold flex items-center gap-0.5"
-                >
-                  <Plus className="w-3 h-3" />
-                  Subir STL
-                </button>
               </div>
 
               <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">

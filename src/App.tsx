@@ -35,6 +35,14 @@ import { CrudaAiChatDrawer } from './components/CrudaAiChatDrawer';
 const WHATSAPP_PHONE = '573043895930';
 const CONTACT_EMAIL = 'crudacrd@gmail.com';
 
+const MODAL_3D_BACKGROUNDS = [
+  { id: 'grid-dark', name: 'Estudio', imageUrl: '' },
+  { id: 'studio-dark', name: 'Pizarra', imageUrl: '/bg-studio-dark.jpg' },
+  { id: 'interior-warm', name: 'Sala', imageUrl: '/bg-interior-warm.jpg' },
+  { id: 'terrace-garden', name: 'Terraza', imageUrl: '/bg-terrace-garden.jpg' },
+  { id: 'loft-brick', name: 'Loft', imageUrl: '/bg-loft-brick.jpg' },
+] as const;
+
 interface CartItem {
   cartItemId: string;
   productId: string;
@@ -106,7 +114,25 @@ export function App() {
   const [modalFinish, setModalFinish] = useState<FinishColorOption>(FINISH_COLORS[0]);
   const [modalQty, setModalQty] = useState<number>(1);
   const [modalViewMode, setModalViewMode] = useState<'render' | '3d'>('render');
+  const [modalBgId, setModalBgId] = useState<string>('grid-dark');
+  const [modalCustomBgUrl, setModalCustomBgUrl] = useState<string | null>(null);
+  const modalBgInputRef = useRef<HTMLInputElement>(null);
   const productDialogRef = useRef<HTMLDialogElement>(null);
+
+  const handleModalCustomBgUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (modalCustomBgUrl) URL.revokeObjectURL(modalCustomBgUrl);
+    const objectUrl = URL.createObjectURL(file);
+    setModalCustomBgUrl(objectUrl);
+    setModalBgId('custom');
+    e.target.value = '';
+  };
+
+  const activeModalBgUrl =
+    modalBgId === 'custom'
+      ? modalCustomBgUrl
+      : MODAL_3D_BACKGROUNDS.find((bg) => bg.id === modalBgId)?.imageUrl || '';
 
   // ─── Carrito y Checkout ───────────────────────────────────────────────────
   const [cart, setCart] = useState<CartItem[]>(() => {
@@ -1294,16 +1320,85 @@ Dirección: ${customerForm.address || 'Por definir'}
                     </div>
                   )
                 ) : (
-                  <div className="w-full h-full min-h-[340px] relative bg-[#141718]">
-                    <div className="absolute inset-0 arch-grid-lines opacity-20 pointer-events-none" />
+                  <div className="w-full h-full min-h-[340px] relative bg-[#141718] flex flex-col">
+                    {activeModalBgUrl ? (
+                      <>
+                        <img
+                          src={activeModalBgUrl}
+                          alt="Ambiente 3D"
+                          className="absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#111313]/75 via-[#111313]/15 to-[#111313]/35 pointer-events-none" />
+                      </>
+                    ) : (
+                      <div className="absolute inset-0 arch-grid-lines opacity-20 pointer-events-none" />
+                    )}
+
                     <StlViewer
                       url={activeProduct.stlUrl}
                       geometryType={activeProduct.geometryType}
                       color={modalFinish.hex}
-                      className="w-full h-full"
+                      className="w-full h-full relative z-10"
                     />
-                    <div className="absolute bottom-3 left-3 pointer-events-none px-2.5 py-1 bg-[#111313]/85 border border-[#2E3335] font-mono text-[10px] text-[#A7A7A2]">
-                      Arrastra para rotar 360° · Rueda para acercar
+
+                    {/* Barra interactiva de fondos (ejemplos de la web + foto propia) */}
+                    <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2">
+                      <div className="inline-flex self-start pointer-events-none px-2.5 py-1 bg-[#111313]/85 backdrop-blur-sm border border-[#2E3335] font-mono text-[10px] text-[#C8C7C2]">
+                        Arrastra para rotar 360° · Rueda para acercar
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-wrap bg-[#111313]/88 backdrop-blur-md border border-[#2E3335] p-1.5">
+                        <span className="font-mono text-[9px] uppercase tracking-wider text-[#B6A17E] px-1.5">
+                          Fondo:
+                        </span>
+                        {MODAL_3D_BACKGROUNDS.map((bg) => {
+                          const isSelected = modalBgId === bg.id;
+                          return (
+                            <button
+                              key={bg.id}
+                              type="button"
+                              onClick={() => setModalBgId(bg.id)}
+                              className={`flex items-center gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-wider border transition-colors ${
+                                isSelected
+                                  ? 'border-[#B6A17E] bg-[#B6A17E]/20 text-[#FDFCFA] font-semibold'
+                                  : 'border-[#2E3335] bg-[#181B1C] text-[#A7A7A2] hover:border-[#6B6B66] hover:text-[#FDFCFA]'
+                              }`}
+                            >
+                              {bg.imageUrl ? (
+                                <img
+                                  src={bg.imageUrl}
+                                  alt=""
+                                  className="w-3.5 h-3.5 object-cover border border-white/20"
+                                />
+                              ) : (
+                                <span className="w-3.5 h-3.5 bg-[#141718] border border-white/25 inline-block" />
+                              )}
+                              <span>{bg.name}</span>
+                            </button>
+                          );
+                        })}
+
+                        <input
+                          ref={modalBgInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleModalCustomBgUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => modalBgInputRef.current?.click()}
+                          className={`flex items-center gap-1 px-2 py-1 font-mono text-[9px] uppercase tracking-wider border transition-colors ${
+                            modalBgId === 'custom'
+                              ? 'border-[#B6A17E] bg-[#B6A17E] text-[#111313] font-semibold'
+                              : 'border-[#B6A17E]/60 bg-[#181B1C] text-[#B6A17E] hover:bg-[#B6A17E] hover:text-[#111313]'
+                          }`}
+                          title="Sube una foto de tu espacio como fondo"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Tu foto</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
