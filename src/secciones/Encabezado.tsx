@@ -1,0 +1,84 @@
+import React from 'react';
+import { MessageSquare, ShoppingBag, Sparkles } from 'lucide-react';
+import { construirEnlaceWhatsapp } from '../utilidades/formato';
+
+interface PropiedadesEncabezado {
+  cantidadCarrito: number;
+  alAbrirChatIa: () => void;
+  alAbrirCarrito: () => void;
+}
+
+export const Encabezado: React.FC<PropiedadesEncabezado> = ({
+  cantidadCarrito,
+  alAbrirChatIa,
+  alAbrirCarrito,
+}) => {
+  return (
+    <header className="sticky top-0 z-40 bg-[#111313]/90 backdrop-blur-md border-b border-[#292B2B]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between">
+        <a href="#" className="flex items-center gap-3.5 group">
+          <span className="font-sans text-lg sm:text-[19px] tracking-[0.34em] font-semibold uppercase text-[#F1F0EB] group-hover:text-[#B6A17E] transition-colors">
+            CRUDA
+          </span>
+          <span className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-[0.18em] text-[#A7A7A2] pl-3.5 border-l border-[#292B2B]">
+            Objetos en Concreto
+          </span>
+        </a>
+
+        <nav className="hidden md:flex items-center space-x-8 font-sans text-[12px] font-medium uppercase tracking-[0.12em] text-[#A7A7A2]">
+          <a
+            href="#visualizador-3d"
+            className="hover:text-white transition-colors flex items-center gap-1.5 text-[#B6A17E]"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Explorar 3D</span>
+          </a>
+          <a href="#coleccion" className="hover:text-white transition-colors">
+            Catálogo
+          </a>
+          <a href="#fabricacion" className="hover:text-white transition-colors">
+            Fabricación
+          </a>
+          <a href="#contacto" className="hover:text-white transition-colors">
+            Contacto
+          </a>
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={alAbrirChatIa}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#3A3D3D] bg-[#1A1D1D] text-[#F1F0EB] hover:bg-[#B6A17E] hover:text-[#111313] font-sans text-[11px] font-medium uppercase tracking-[0.1em] transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#B6A17E]" />
+            <span className="hidden sm:inline">Asesor IA</span>
+          </button>
+
+          <a
+            href={construirEnlaceWhatsapp('Hola CRUDA, deseo información sobre sus materas de concreto.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#292B2B] hover:border-[#B6A17E] text-[#F1F0EB] font-sans text-[11px] font-medium uppercase tracking-[0.1em] transition-colors"
+          >
+            <MessageSquare className="w-3.5 h-3.5 text-[#25D366]" />
+            <span>WhatsApp</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={alAbrirCarrito}
+            className="relative p-2.5 border border-[#B6A17E] bg-[#B6A17E] text-[#111313] hover:bg-[#C7B390] transition-colors"
+            aria-label="Abrir carrito de compras"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            {cantidadCarrito > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 bg-[#D95D24] text-white font-mono text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                {cantidadCarrito}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+};

@@ -1,0 +1,467 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Box,
+  Image as ImageIcon,
+  MessageSquare,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import {
+  ACABADOS_COLORES,
+  type OpcionAcabadoColor,
+  type ProductoCatalogo,
+  type TallaProducto,
+} from '../../compartido/catalogo';
+import type { ItemCarrito } from '../tipos/tienda';
+import { FONDOS_MODAL_3D } from '../utilidades/escenarios';
+import { abrirWhatsapp, crearMensajeProductoWhatsapp, formatearPrecioCop } from '../utilidades/formato';
+import { RenderArquitectonico } from '../visor3d/RenderArquitectonico';
+import { VisorStl } from '../visor3d/VisorStl';
+
+interface PropiedadesModalProducto {
+  producto: ProductoCatalogo | null;
+  alCerrar: () => void;
+  alAgregarAlCarrito: (item: Omit<ItemCarrito, 'cartItemId'>) => void;
+}
+
+export const ModalProducto: React.FC<PropiedadesModalProducto> = ({
+  producto,
+  alCerrar,
+  alAgregarAlCarrito,
+}) => {
+  const dialogoRef = useRef<HTMLDialogElement>(null);
+  const inputFondoRef = useRef<HTMLInputElement>(null);
+
+  const [talla, setTalla] = useState<TallaProducto>('M');
+  const [acabado, setAcabado] = useState<OpcionAcabadoColor>(ACABADOS_COLORES[0]);
+  const [cantidad, setCantidad] = useState<number>(1);
+  const [modoVista, setModoVista] = useState<'render' | '3d'>('render');
+  const [fondoId, setFondoId] = useState<string>('grid-dark');
+  const [urlFondoPropio, setUrlFondoPropio] = useState<string | null>(null);
+
+  useEffect(() => {
+    const dialogo = dialogoRef.current;
+    if (!dialogo) return;
+
+    if (producto) {
+      setTalla('M');
+      const acabadoInicial =
+        ACABADOS_COLORES.find((f) => f.hex.toLowerCase() === producto.defaultColorHex.toLowerCase()) ||
+        ACABADOS_COLORES[0];
+      setAcabado(acabadoInicial);
+      setCantidad(1);
+      setModoVista('render');
+      if (!dialogo.open) {
+        dialogo.showModal();
+      }
+    } else if (dialogo.open) {
+      dialogo.close();
+    }
+  }, [producto]);
+
+  useEffect(() => {
+    return () => {
+      if (urlFondoPropio) URL.revokeObjectURL(urlFondoPropio);
+    };
+  }, [urlFondoPropio]);
+
+  const varianteActiva = useMemo(
+    () => producto?.variants.find((v) => v.size === talla) || producto?.variants[0],
+    [producto, talla]
+  );
+
+  const precioUnitarioCop = useMemo(() => {
+    if (!producto || !varianteActiva) return 0;
+    return varianteActiva.priceCop + acabado.surchargeCop;
+  }, [producto, varianteActiva, acabado]);
+
+  const urlFondoActivo =
+    fondoId === 'custom'
+      ? urlFondoPropio
+      : FONDOS_MODAL_3D.find((bg) => bg.id === fondoId)?.imageUrl || '';
+
+  const manejarSubidaFondoPropio = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0];
+    if (!archivo) return;
+    const nuevaUrl = URL.createObjectURL(archivo);
+    setUrlFondoPropio((anterior) => {
+      if (anterior) URL.revokeObjectURL(anterior);
+      return nuevaUrl;
+    });
+    setFondoId('custom');
+    e.target.value = '';
+  };
+
+  const manejarPedirWhatsapp = () => {
+    if (!producto) return;
+    abrirWhatsapp(
+      crearMensajeProductoWhatsapp({
+        nombre: producto.name,
+        referencia: producto.reference,
+        escala: talla,
+        dimensiones: varianteActiva?.dimensions,
+        acabadoNombre: acabado.name,
+        acabadoHex: acabado.hex,
+        cantidad,
+        totalCop: precioUnitarioCop * cantidad,
+      })
+    );
+  };
+
+  const manejarAgregarCarrito = () => {
+    if (!producto) return;
+    alAgregarAlCarrito({
+      productId: producto.id,
+      sku: `${producto.reference}-${talla}-${acabado.id}`,
+      name: producto.name,
+      size: talla,
+      finish: acabado.name,
+      colorHex: acabado.hex,
+      unitPrice: precioUnitarioCop,
+      quantity: cantidad,
+      isCustomStl: producto.geometryType === 'stl',
+      leadTimeDays: producto.leadTimeDays,
+    });
+    alCerrar();
+  };
+
+  return (
+    <dialog
+      ref={dialogoRef}
+      onClose={alCerrar}
+      className="w-full max-w-5xl bg-[#FDFCFA] text-[#191B1B] border border-[#111313] p-0 shadow-2xl m-auto"
+    >
+      {producto && (
+        <div className="grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto">
+          {/* Columna Izquierda: Foto de Presentación + Visor 3D STL */}
+          <div className="md:col-span-7 min-h-[380px] sm:min-h-[480px] bg-[#141718] border-b md:border-b-0 md:border-r border-[#292B2B] flex flex-col justify-between relative text-[#F1F0EB]">
+            <div className="p-3.5 flex items-center justify-between gap-2 z-10 border-b border-[#242829] bg-[#111313]/90 backdrop-blur-sm">
+              <div className="inline-flex p-0.5 bg-[#1C2021] border border-[#2E3335]">
+                <button
+                  type="button"
+                  onClick={() => setModoVista('render')}
+                  className={`px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
+                    modoVista === 'render'
+                      ? 'bg-[#F1F0EB] text-[#111313] font-semibold'
+                      : 'text-[#A7A7A2] hover:text-white'
+                  }`}
+                >
+                  <ImageIcon className="w-3 h-3" />
+                  <span>{producto.imageUrl ? 'Foto de Presentación' : 'Plano Arquitectónico'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModoVista('3d')}
+                  className={`px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
+                    modoVista === '3d'
+                      ? 'bg-[#B6A17E] text-[#111313] font-semibold'
+                      : 'text-[#A7A7A2] hover:text-white'
+                  }`}
+                >
+                  <Box className="w-3 h-3" />
+                  <span>Visualización 3D{producto.stlUrl ? ' (.STL)' : ''}</span>
+                </button>
+              </div>
+
+              <span className="hidden sm:inline-block font-mono text-[10px] uppercase tracking-widest text-[#B6A17E]">
+                {producto.reference}
+              </span>
+            </div>
+
+            <div className="flex-1 relative flex items-center justify-center overflow-hidden min-h-[300px] sm:min-h-[360px]">
+              {modoVista === 'render' ? (
+                producto.imageUrl ? (
+                  <div className="relative w-full h-full flex items-center justify-center bg-[#0F1112]">
+                    <img
+                      src={producto.imageUrl}
+                      alt={producto.name}
+                      className="w-full h-full object-cover max-h-[460px]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#111313]/75 via-transparent to-transparent pointer-events-none" />
+                    <button
+                      type="button"
+                      onClick={() => setModoVista('3d')}
+                      className="absolute bottom-4 right-4 px-4 py-2 bg-[#111313]/90 hover:bg-[#B6A17E] text-[#F1F0EB] hover:text-[#111313] border border-[#B6A17E]/60 font-mono text-[10px] uppercase tracking-widest flex items-center gap-1.5 backdrop-blur-md transition-colors shadow-lg"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Explorar en 3D 360°</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="w-full h-full p-4 bg-[#EAE8E1] flex items-center justify-center">
+                    <RenderArquitectonico
+                      geometryType={producto.geometryType}
+                      colorHex={acabado.hex}
+                      stlUrl={producto.stlUrl}
+                      referenceCode={producto.reference}
+                      dimensionsLabel={varianteActiva?.dimensions}
+                      showTechnicalLines={true}
+                    />
+                  </div>
+                )
+              ) : (
+                <div className="w-full h-full min-h-[340px] relative bg-[#141718] flex flex-col">
+                  {urlFondoActivo ? (
+                    <>
+                      <img
+                        src={urlFondoActivo}
+                        alt="Ambiente 3D"
+                        className="absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-300"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#111313]/75 via-[#111313]/15 to-[#111313]/35 pointer-events-none" />
+                    </>
+                  ) : (
+                    <div className="absolute inset-0 arch-grid-lines opacity-20 pointer-events-none" />
+                  )}
+
+                  <VisorStl
+                    url={producto.stlUrl}
+                    geometryType={producto.geometryType}
+                    color={acabado.hex}
+                    className="w-full h-full relative z-10"
+                  />
+
+                  <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2">
+                    <div className="inline-flex self-start pointer-events-none px-2.5 py-1 bg-[#111313]/85 backdrop-blur-sm border border-[#2E3335] font-mono text-[10px] text-[#C8C7C2]">
+                      Arrastra para rotar 360° · Rueda para acercar
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-wrap bg-[#111313]/88 backdrop-blur-md border border-[#2E3335] p-1.5">
+                      <span className="font-mono text-[9px] uppercase tracking-wider text-[#B6A17E] px-1.5">
+                        Fondo:
+                      </span>
+                      {FONDOS_MODAL_3D.map((bg) => {
+                        const seleccionado = fondoId === bg.id;
+                        return (
+                          <button
+                            key={bg.id}
+                            type="button"
+                            onClick={() => setFondoId(bg.id)}
+                            className={`flex items-center gap-1.5 px-2 py-1 font-mono text-[9px] uppercase tracking-wider border transition-colors ${
+                              seleccionado
+                                ? 'border-[#B6A17E] bg-[#B6A17E]/20 text-[#FDFCFA] font-semibold'
+                                : 'border-[#2E3335] bg-[#181B1C] text-[#A7A7A2] hover:border-[#6B6B66] hover:text-[#FDFCFA]'
+                            }`}
+                          >
+                            {bg.imageUrl ? (
+                              <img src={bg.imageUrl} alt="" className="w-3.5 h-3.5 object-cover border border-white/20" />
+                            ) : (
+                              <span className="w-3.5 h-3.5 bg-[#141718] border border-white/25 inline-block" />
+                            )}
+                            <span>{bg.name}</span>
+                          </button>
+                        );
+                      })}
+
+                      <input
+                        ref={inputFondoRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={manejarSubidaFondoPropio}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => inputFondoRef.current?.click()}
+                        className={`flex items-center gap-1 px-2 py-1 font-mono text-[9px] uppercase tracking-wider border transition-colors ${
+                          fondoId === 'custom'
+                            ? 'border-[#B6A17E] bg-[#B6A17E] text-[#111313] font-semibold'
+                            : 'border-[#B6A17E]/60 bg-[#181B1C] text-[#B6A17E] hover:bg-[#B6A17E] hover:text-[#111313]'
+                        }`}
+                        title="Sube una foto de tu espacio como fondo"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Tu foto</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="p-3 bg-[#111313] border-t border-[#242829] grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setModoVista('render')}
+                className={`flex items-center gap-3 p-2 border text-left transition-all ${
+                  modoVista === 'render'
+                    ? 'border-[#B6A17E] bg-[#1B1F20]'
+                    : 'border-[#242829] bg-[#151819] hover:border-[#3E4345] opacity-80 hover:opacity-100'
+                }`}
+              >
+                <div className="w-11 h-11 shrink-0 overflow-hidden border border-[#2E3335] bg-[#1E2223] flex items-center justify-center">
+                  {producto.imageUrl ? (
+                    <img src={producto.imageUrl} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <ImageIcon className="w-4 h-4 text-[#B6A17E]" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#F1F0EB] truncate">
+                    {producto.imageUrl ? 'Presentación' : 'Plano 2D'}
+                  </span>
+                  <span className="block font-mono text-[9px] text-[#A7A7A2] truncate">
+                    {producto.imageUrl ? 'Fotografía de estudio' : 'Vista arquitectónica'}
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModoVista('3d')}
+                className={`flex items-center gap-3 p-2 border text-left transition-all ${
+                  modoVista === '3d'
+                    ? 'border-[#B6A17E] bg-[#1B1F20]'
+                    : 'border-[#242829] bg-[#151819] hover:border-[#3E4345] opacity-80 hover:opacity-100'
+                }`}
+              >
+                <div className="w-11 h-11 shrink-0 border border-[#2E3335] bg-[#1E2223] flex items-center justify-center">
+                  <Box className="w-4 h-4 text-[#B6A17E]" />
+                </div>
+                <div className="min-w-0">
+                  <span className="block font-mono text-[10px] uppercase tracking-wider text-[#F1F0EB] truncate">
+                    Visualización 3D
+                  </span>
+                  <span className="block font-mono text-[9px] text-[#A7A7A2] truncate">
+                    {producto.stlUrl ? 'Modelo .STL 360°' : 'Volumen interactivo'}
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Columna Derecha: Configuración, Precio y Compra */}
+          <div className="md:col-span-5 p-6 sm:p-7 flex flex-col justify-between space-y-6">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#8C7A5E]">
+                    {producto.reference} · {producto.collection}
+                  </span>
+                  <h2 className="font-serif text-3xl sm:text-[36px] leading-[1.06] tracking-[-0.02em] font-normal text-[#111313] mt-0.5">
+                    {producto.name}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={alCerrar}
+                  aria-label="Cerrar detalle"
+                  className="p-1.5 border border-[#EAE5DC] hover:border-[#111313] text-[#111313]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className="font-sans text-[13px] sm:text-sm text-[#5C5C57] leading-[1.65]">{producto.description}</p>
+
+              <div>
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-[#111313] mb-2 font-bold">
+                  Escala &amp; Dimensiones:
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {producto.variants.map((v) => (
+                    <button
+                      key={v.size}
+                      type="button"
+                      onClick={() => setTalla(v.size)}
+                      className={`p-2 border text-left font-mono transition-colors ${
+                        talla === v.size
+                          ? 'border-[#111313] bg-[#111313] text-[#FDFCFA]'
+                          : 'border-[#EAE5DC] bg-[#FAF8F5] text-[#191B1B] hover:border-[#111313]'
+                      }`}
+                    >
+                      <span className="text-xs font-bold block">Escala {v.size}</span>
+                      <span className="text-[10px] opacity-80 block">{v.dimensions}</span>
+                      <span className="text-[10px] opacity-75 block">{v.weightKg} kg</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#111313] font-bold">
+                    Acabado: {acabado.name}
+                  </span>
+                </div>
+                <div className="grid grid-cols-6 gap-2">
+                  {ACABADOS_COLORES.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setAcabado(f)}
+                      title={f.name}
+                      className={`h-8 border transition-transform ${
+                        acabado.id === f.id
+                          ? 'border-[#111313] ring-2 ring-[#111313] scale-105'
+                          : 'border-[#EAE5DC] opacity-80 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: f.hex }}
+                    />
+                  ))}
+                </div>
+                <span className="block font-mono text-[10px] text-[#8C8C87] mt-1.5">{acabado.textureDesc}</span>
+              </div>
+
+              <div className="flex items-center gap-3 pt-1">
+                <span className="font-mono text-[10px] uppercase text-[#111313] font-bold">Cantidad:</span>
+                <div className="flex items-center border border-[#EAE5DC]">
+                  <button
+                    type="button"
+                    onClick={() => setCantidad((q) => Math.max(1, q - 1))}
+                    className="px-2.5 py-1 text-xs hover:bg-[#EAE5DC]"
+                    aria-label="Disminuir cantidad"
+                  >
+                    <Minus className="w-3 h-3" />
+                  </button>
+                  <span className="px-3 py-1 font-mono text-xs">{cantidad}</span>
+                  <button
+                    type="button"
+                    onClick={() => setCantidad((q) => q + 1)}
+                    className="px-2.5 py-1 text-xs hover:bg-[#EAE5DC]"
+                    aria-label="Aumentar cantidad"
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#EAE5DC] space-y-3">
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-[10px] uppercase text-[#8C8C87]">Total</span>
+                <span className="font-serif text-[28px] leading-none tracking-[-0.015em] font-normal text-[#111313]">
+                  ${formatearPrecioCop(precioUnitarioCop * cantidad)}{' '}
+                  <span className="font-mono text-xs tracking-[0.08em] text-[#8C7A5E]">COP</span>
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={manejarPedirWhatsapp}
+                  className="py-3 px-4 bg-[#25D366] hover:bg-[#20ba5a] text-[#111313] font-sans text-[11px] uppercase tracking-[0.1em] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <MessageSquare className="w-4 h-4" />
+                  <span>Pedir por WhatsApp</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={manejarAgregarCarrito}
+                  className="py-3 px-4 bg-[#111313] hover:bg-[#2B2D2D] text-[#FDFCFA] font-sans text-[11px] uppercase tracking-[0.1em] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Añadir al Carrito</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+};
