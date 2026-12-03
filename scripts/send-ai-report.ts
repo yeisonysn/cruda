@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
-import { sendAiReportEmail } from '../server/mailer.js';
+import { enviarCorreoInformeIa } from '../server/servicios/correoServicio.js';
 
 function getArg(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);
@@ -39,7 +39,7 @@ async function main() {
     ? recipientsArg.split(',').map((s) => s.trim()).filter(Boolean)
     : undefined;
 
-  const result = await sendAiReportEmail({
+  const result = await enviarCorreoInformeIa({
     title,
     markdownBody,
     summary,

@@ -1,0 +1,407 @@
+import nodemailer, { type Transporter } from 'nodemailer';
+import { ETIQUETAS_ESTADO_PEDIDO, type EstadoPedido } from '../../compartido/constantes.js';
+import { CORREO_OFICIAL } from '../configuracion/entorno.js';
+import { obtenerMensajeError } from '../middlewares/manejoErrores.js';
+import {
+  envolverPlantillaCruda,
+  escaparHtml,
+  formatearCop,
+  formatearMarkdownEnLinea,
+  markdownSimpleAHtml,
+} from './plantillasCorreo.js';
+
+const CLAVE_APLICACION_GMAIL = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+
+export const DESTINATARIOS_INFORMES_DEFECTO = (
+  process.env.CRUDA_REPORT_RECIPIENTS || 'yeisonysn@gmail.com,jesusestenu@gmail.com'
+)
+  .split(',')
+  .map((correo) => correo.trim())
+  .filter(Boolean);
+
+export const estaCorreoConfigurado = (): boolean => Boolean(CORREO_OFICIAL && CLAVE_APLICACION_GMAIL);
+
+let transportadorCacheado: Transporter | null = null;
+
+function obtenerTransportador(): Transporter | null {
+  if (!estaCorreoConfigurado()) return null;
+  if (!transportadorCacheado) {
+    transportadorCacheado = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: {
+        user: CORREO_OFICIAL,
+        pass: CLAVE_APLICACION_GMAIL,
+      },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 10000,
+    });
+  }
+  return transportadorCacheado;
+}
+
+async function ejecutarEnviosMultiples(
+  tareas: Promise<unknown>[],
+  contextoLog: string
+): Promise<{ sent: boolean; reason?: string }> {
+  const resultados = await Promise.allSettled(tareas);
+  const exitosos = resultados.filter((r) => r.status === 'fulfilled').length;
+  const fallidos = resultados.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+
+  if (fallidos.length > 0) {
+    const detalle = fallidos.map((f) => obtenerMensajeError(f.reason, 'Error SMTP')).join(' | ');
+    console.error(`[CRUDA Correo] Fallo en ${contextoLog}:`, detalle);
+    if (exitosos === 0) {
+      return { sent: false, reason: detalle };
+    }
+  }
+
+  return { sent: exitosos > 0 };
+}
+
+export interface DatosCorreoContacto {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  projectType: string;
+  city: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface ItemCorreoPedido {
+  name: string;
+  size: string;
+  finish: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal?: number;
+}
+
+export interface DatosCorreoPedido {
+  orderNumber: string;
+  status: string;
+  subtotal: number;
+  shippingCost: number;
+  total: number;
+  shippingMethod: string;
+  customer: {
+    fullName: string;
+    email: string;
+    phone: string;
+    city: string;
+    address: string;
+  };
+  items: ItemCorreoPedido[];
+}
+
+export interface DatosCorreoInformeIa {
+  title: string;
+  markdownBody: string;
+  summary?: string;
+  agentName?: string;
+  category?: string;
+  recipients?: string[];
+}
+
+export async function enviarCorreosContacto(
+  entrada: DatosCorreoContacto
+): Promise<{ sent: boolean; reason?: string }> {
+  const transportador = obtenerTransportador();
+  if (!transportador) {
+    return { sent: false, reason: 'GMAIL_APP_PASSWORD no configurada' };
+  }
+
+  const digitos = entrada.phone.replace(/\D/g, '');
+  const telWa = digitos.startsWith('57') ? digitos : digitos ? `57${digitos}` : '';
+  const enlaceWa = telWa
+    ? `https://wa.me/${telWa}?text=${encodeURIComponent(`Hola ${entrada.name}, te escribimos desde CRUDA respecto a tu consulta.`)}`
+    : '';
+
+  const htmlAdmin = envolverPlantillaCruda(
+    `Nueva consulta de ${entrada.name}`,
+    'Nuevo Lead · Formulario Web',
+    `
+      <p style="font-size:14px;line-height:1.6;margin:0 0 16px 0;color:#5C5C57;">
+        Se recibió un nuevo mensaje desde la página web de CRUDA.
+      </p>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px;">
+        <tr><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;color:#8C8C87;width:130px;">Nombre</td><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;font-weight:600;">${escaparHtml(entrada.name)}</td></tr>
+        <tr><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;color:#8C8C87;">WhatsApp / Tel</td><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;">${escaparHtml(entrada.phone || 'No indicado')}</td></tr>
+        <tr><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;color:#8C8C87;">Correo</td><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;">${escaparHtml(entrada.email || 'No indicado')}</td></tr>
+        <tr><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;color:#8C8C87;">Ciudad</td><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;">${escaparHtml(entrada.city)}</td></tr>
+        <tr><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;color:#8C8C87;">Proyecto</td><td style="padding:8px 0;border-bottom:1px solid #EAE5DC;">${escaparHtml(entrada.projectType)}</td></tr>
+      </table>
+      <div style="background-color:#FAF8F5;border-left:3px solid #B6A17E;padding:14px 16px;font-size:13px;line-height:1.6;margin-bottom:20px;white-space:pre-wrap;">${escaparHtml(entrada.message)}</div>
+      ${
+        enlaceWa
+          ? `<a href="${enlaceWa}" style="display:inline-block;padding:12px 20px;background-color:#25D366;color:#111313;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">Responder por WhatsApp</a>`
+          : ''
+      }
+    `,
+    CORREO_OFICIAL
+  );
+
+  const tareas: Promise<unknown>[] = [
+    transportador.sendMail({
+      from: `"CRUDA Web" <${CORREO_OFICIAL}>`,
+      to: CORREO_OFICIAL,
+      cc: DESTINATARIOS_INFORMES_DEFECTO,
+      replyTo: entrada.email || undefined,
+      subject: `[CRUDA Lead] Nueva consulta de ${entrada.name}`,
+      html: htmlAdmin,
+    }),
+  ];
+
+  if (entrada.email && entrada.email.includes('@')) {
+    const htmlCliente = envolverPlantillaCruda(
+      `Hola ${entrada.name}, recibimos tu mensaje`,
+      'Confirmación de Consulta',
+      `
+        <p style="font-size:14px;line-height:1.6;margin:0 0 16px 0;color:#5C5C57;">
+          Gracias por escribirnos a <strong>CRUDA</strong>. Nuestro equipo revisará tu solicitud y te responderá muy pronto.
+        </p>
+        <div style="background-color:#FAF8F5;border:1px solid #EAE5DC;padding:14px 16px;font-size:13px;line-height:1.6;margin-bottom:20px;">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#8C7A5E;margin-bottom:6px;">Tu mensaje</div>
+          <div style="white-space:pre-wrap;">${escaparHtml(entrada.message)}</div>
+        </div>
+        <p style="font-size:13px;line-height:1.6;margin:0;color:#5C5C57;">
+          Si prefieres atención inmediata, escríbenos por WhatsApp al <strong>+57 304 389 5930</strong>.
+        </p>
+      `,
+      CORREO_OFICIAL
+    );
+
+    tareas.push(
+      transportador.sendMail({
+        from: `"CRUDA" <${CORREO_OFICIAL}>`,
+        to: entrada.email,
+        subject: 'Recibimos tu consulta — CRUDA',
+        html: htmlCliente,
+      })
+    );
+  }
+
+  return ejecutarEnviosMultiples(tareas, 'enviarCorreosContacto');
+}
+
+export async function enviarCorreosPedidoCreado(
+  pedido: DatosCorreoPedido
+): Promise<{ sent: boolean; reason?: string }> {
+  const transportador = obtenerTransportador();
+  if (!transportador) {
+    return { sent: false, reason: 'GMAIL_APP_PASSWORD no configurada' };
+  }
+
+  const filasItems = pedido.items
+    .map(
+      (item) => `
+      <tr>
+        <td style="padding:8px 0;border-bottom:1px solid #EAE5DC;">
+          <strong>${escaparHtml(item.name)}</strong><br />
+          <span style="font-size:11px;color:#8C8C87;">Talla ${escaparHtml(item.size)} · ${escaparHtml(item.finish)} × ${item.quantity}</span>
+        </td>
+        <td style="padding:8px 0;border-bottom:1px solid #EAE5DC;text-align:right;font-family:monospace;">
+          ${escaparHtml(formatearCop(item.lineTotal ?? item.unitPrice * item.quantity))}
+        </td>
+      </tr>`
+    )
+    .join('');
+
+  const tablaResumen = `
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin:16px 0;">
+      ${filasItems}
+      <tr>
+        <td style="padding:8px 0;color:#5C5C57;">Envío (${escaparHtml(pedido.shippingMethod)})</td>
+        <td style="padding:8px 0;text-align:right;font-family:monospace;">${escaparHtml(formatearCop(pedido.shippingCost))}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;font-weight:700;font-size:15px;border-top:2px solid #111313;">Total (IVA incl.)</td>
+        <td style="padding:10px 0;text-align:right;font-weight:700;font-size:15px;font-family:monospace;border-top:2px solid #111313;">${escaparHtml(formatearCop(pedido.total))}</td>
+      </tr>
+    </table>`;
+
+  const infoEstado = ETIQUETAS_ESTADO_PEDIDO[pedido.status as EstadoPedido] ?? {
+    etiqueta: pedido.status,
+    descripcion: '',
+  };
+
+  const htmlCliente = envolverPlantillaCruda(
+    `Confirmación de pedido ${pedido.orderNumber}`,
+    `Orden ${pedido.orderNumber} · ${infoEstado.etiqueta}`,
+    `
+      <p style="font-size:14px;line-height:1.6;margin:0 0 12px 0;color:#5C5C57;">
+        Hola <strong>${escaparHtml(pedido.customer.fullName)}</strong>, ${escaparHtml(infoEstado.descripcion)}
+      </p>
+      ${tablaResumen}
+      <div style="background-color:#FAF8F5;border:1px solid #EAE5DC;padding:12px 14px;font-size:12px;color:#5C5C57;">
+        <strong>Dirección de entrega:</strong> ${escaparHtml(pedido.customer.address)}, ${escaparHtml(pedido.customer.city)}
+      </div>
+    `,
+    CORREO_OFICIAL
+  );
+
+  const htmlAdmin = envolverPlantillaCruda(
+    `Nuevo pedido ${pedido.orderNumber} (${formatearCop(pedido.total)})`,
+    `Nueva Orden · ${infoEstado.etiqueta}`,
+    `
+      <p style="font-size:13px;color:#5C5C57;margin:0 0 12px 0;">
+        <strong>Cliente:</strong> ${escaparHtml(pedido.customer.fullName)}<br />
+        <strong>WhatsApp:</strong> ${escaparHtml(pedido.customer.phone)}<br />
+        <strong>Correo:</strong> ${escaparHtml(pedido.customer.email)}<br />
+        <strong>Dirección:</strong> ${escaparHtml(pedido.customer.address)}, ${escaparHtml(pedido.customer.city)}
+      </p>
+      ${tablaResumen}
+    `,
+    CORREO_OFICIAL
+  );
+
+  const tareas: Promise<unknown>[] = [
+    transportador.sendMail({
+      from: `"CRUDA Pedidos" <${CORREO_OFICIAL}>`,
+      to: CORREO_OFICIAL,
+      cc: DESTINATARIOS_INFORMES_DEFECTO,
+      replyTo: pedido.customer.email || undefined,
+      subject: `[CRUDA Pedido] ${pedido.orderNumber} · ${formatearCop(pedido.total)}`,
+      html: htmlAdmin,
+    }),
+  ];
+
+  if (pedido.customer.email && pedido.customer.email.includes('@')) {
+    tareas.push(
+      transportador.sendMail({
+        from: `"CRUDA" <${CORREO_OFICIAL}>`,
+        to: pedido.customer.email,
+        subject: `Confirmación de pedido ${pedido.orderNumber} — CRUDA`,
+        html: htmlCliente,
+      })
+    );
+  }
+
+  return ejecutarEnviosMultiples(tareas, 'enviarCorreosPedidoCreado');
+}
+
+export async function enviarCorreoEstadoPedido(
+  pedido: DatosCorreoPedido,
+  nota?: string
+): Promise<{ sent: boolean; reason?: string }> {
+  const transportador = obtenerTransportador();
+  if (!transportador || !pedido.customer.email || !pedido.customer.email.includes('@')) {
+    return { sent: false, reason: 'Mailer no configurado o cliente sin correo' };
+  }
+
+  const infoEstado = ETIQUETAS_ESTADO_PEDIDO[pedido.status as EstadoPedido] ?? {
+    etiqueta: pedido.status,
+    descripcion: 'Tu pedido ha sido actualizado.',
+  };
+
+  const html = envolverPlantillaCruda(
+    `Tu pedido ${pedido.orderNumber}: ${infoEstado.etiqueta}`,
+    'Actualización de Pedido',
+    `
+      <p style="font-size:14px;line-height:1.6;margin:0 0 14px 0;color:#5C5C57;">
+        Hola <strong>${escaparHtml(pedido.customer.fullName)}</strong>, ${escaparHtml(infoEstado.descripcion)}
+      </p>
+      ${
+        nota
+          ? `<div style="background-color:#FAF8F5;border-left:3px solid #B6A17E;padding:12px 14px;font-size:13px;color:#191B1B;margin-bottom:16px;">${escaparHtml(nota)}</div>`
+          : ''
+      }
+      <p style="font-size:13px;color:#5C5C57;margin:0;">
+        Puedes rastrear tu orden en cualquier momento en nuestra web con el código <strong>${escaparHtml(pedido.orderNumber)}</strong>.
+      </p>
+    `,
+    CORREO_OFICIAL
+  );
+
+  try {
+    await transportador.sendMail({
+      from: `"CRUDA" <${CORREO_OFICIAL}>`,
+      to: pedido.customer.email,
+      subject: `Actualización pedido ${pedido.orderNumber}: ${infoEstado.etiqueta} — CRUDA`,
+      html,
+    });
+    return { sent: true };
+  } catch (err: unknown) {
+    const mensaje = obtenerMensajeError(err, 'Error SMTP');
+    console.error('[CRUDA Correo] Error en enviarCorreoEstadoPedido:', mensaje);
+    return { sent: false, reason: mensaje };
+  }
+}
+
+export async function enviarCorreoInformeIa(
+  payload: DatosCorreoInformeIa
+): Promise<{ sent: boolean; recipients: string[]; error?: string }> {
+  const recipients =
+    payload.recipients && payload.recipients.length > 0 ? payload.recipients : DESTINATARIOS_INFORMES_DEFECTO;
+  const transportador = obtenerTransportador();
+  if (!transportador) {
+    return { sent: false, recipients, error: 'Falta configurar GMAIL_APP_PASSWORD en variables de entorno.' };
+  }
+
+  const etiquetaAgente = payload.agentName || 'Agente IA CRUDA';
+  const etiquetaCategoria = payload.category || 'Informe Estratégico IA';
+  const fechaColombia = new Intl.DateTimeFormat('es-CO', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'America/Bogota',
+  }).format(new Date());
+
+  const bloqueResumen = payload.summary
+    ? `<div style="background-color:#FAF8F5;border-left:3px solid #B6A17E;padding:14px 16px;margin:0 0 20px 0;font-size:13.5px;line-height:1.6;color:#191B1B;">
+         <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.12em;color:#8C7A5E;margin-bottom:6px;font-weight:700;">Resumen Ejecutivo</div>
+         ${formatearMarkdownEnLinea(payload.summary)}
+       </div>`
+    : '';
+
+  const cuerpoHtml = `
+    <div style="font-size:11px;color:#8C8C87;margin-bottom:16px;font-family:monospace;">
+      Generado por: <strong style="color:#111313;">${escaparHtml(etiquetaAgente)}</strong> · ${escaparHtml(fechaColombia)} (Colombia)
+    </div>
+    ${bloqueResumen}
+    ${markdownSimpleAHtml(payload.markdownBody)}
+  `;
+
+  try {
+    await transportador.sendMail({
+      from: `"CRUDA IA · ${etiquetaAgente}" <${CORREO_OFICIAL}>`,
+      to: recipients.join(', '),
+      subject: `[CRUDA IA] ${payload.title}`,
+      text: `${payload.title}\n\n${payload.summary ? `Resumen: ${payload.summary}\n\n` : ''}${payload.markdownBody}`,
+      html: envolverPlantillaCruda(payload.title, etiquetaCategoria, cuerpoHtml, CORREO_OFICIAL),
+    });
+    return { sent: true, recipients };
+  } catch (err: unknown) {
+    const mensaje = obtenerMensajeError(err, 'Error enviando informe IA');
+    console.error('[CRUDA Correo] Error en enviarCorreoInformeIa:', mensaje);
+    return { sent: false, recipients, error: mensaje };
+  }
+}
+
+export async function enviarCorreoPrueba(to?: string): Promise<{ sent: boolean; to: string; error?: string }> {
+  const destino = to || CORREO_OFICIAL;
+  const transportador = obtenerTransportador();
+  if (!transportador) {
+    return { sent: false, to: destino, error: 'Falta configurar GMAIL_APP_PASSWORD en variables de entorno.' };
+  }
+
+  try {
+    await transportador.sendMail({
+      from: `"CRUDA" <${CORREO_OFICIAL}>`,
+      to: destino,
+      subject: 'Conexión de correo CRUDA verificada',
+      html: envolverPlantillaCruda(
+        'Correo conectado correctamente',
+        'Prueba de Conexión SMTP · Gmail',
+        `<p style="font-size:14px;line-height:1.6;color:#5C5C57;">La cuenta <strong>${escaparHtml(CORREO_OFICIAL)}</strong> está conectada y lista para enviar alertas de leads, confirmaciones de pedidos y actualizaciones de estado desde la web de CRUDA.</p>`,
+        CORREO_OFICIAL
+      ),
+    });
+    return { sent: true, to: destino };
+  } catch (err: unknown) {
+    return { sent: false, to: destino, error: obtenerMensajeError(err, 'Error enviando correo de prueba') };
+  }
+}

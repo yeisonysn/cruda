@@ -1,0 +1,311 @@
+import { TASA_IVA, UMBRAL_ENVIO_GRATIS_COP } from './constantes.js';
+
+export type TallaProducto = 'S' | 'M' | 'L';
+export type TipoGeometria = 'cylinder' | 'octagon' | 'cone' | 'organic' | 'monolith' | 'vessel' | 'stl';
+export type ColeccionProducto =
+  | 'Serie Monolítica'
+  | 'Serie Facetada'
+  | 'Terrazo Andino'
+  | 'Serie Biomórfica'
+  | 'Personalizados STL';
+
+export type ZonaEnvioId = 'BOGOTA' | 'MEDELLIN_PRINCIPALES' | 'NACIONAL' | 'PICKUP';
+
+export interface OpcionVarianteProducto {
+  size: TallaProducto;
+  label: string;
+  dimensions: string;
+  weightKg: number;
+  priceCop: number;
+  skuSuffix: TallaProducto;
+}
+
+export interface OpcionAcabadoColor {
+  id: string;
+  name: string;
+  hex: string;
+  textureDesc: string;
+  surchargeCop: number;
+}
+
+export interface ProductoCatalogo {
+  id: string;
+  reference: string;
+  slug: string;
+  name: string;
+  subtitle: string;
+  collection: ColeccionProducto;
+  description: string;
+  architecturalNotes: string;
+  basePriceCop: number;
+  inStock: boolean;
+  stockCount: number;
+  madeToOrder: boolean;
+  leadTimeDays: number;
+  geometryType: TipoGeometria;
+  stlUrl?: string;
+  imageUrl?: string;
+  defaultColorHex: string;
+  variants: OpcionVarianteProducto[];
+  drainageIncluded: boolean;
+  indoorOutdoor: 'Interior & Exterior Cubierto' | 'Todo Clima (Sellado Hidrófugo)';
+}
+
+export interface TarifaEnvio {
+  id: ZonaEnvioId;
+  label: string;
+  cost: number;
+  eta: string;
+}
+
+export const MULTIPLICADORES_ESCALA: Record<TallaProducto, { dimensions: string; weight: string; multiplier: number }> = {
+  S: { dimensions: 'Ø 18 × H 20 cm', weight: '3.5 kg', multiplier: 0.8 },
+  M: { dimensions: 'Ø 26 × H 30 cm', weight: '8.2 kg', multiplier: 1.0 },
+  L: { dimensions: 'Ø 34 × H 40 cm', weight: '14.5 kg', multiplier: 1.45 },
+};
+
+export const ZONAS_ENVIO: readonly TarifaEnvio[] = [
+  { id: 'BOGOTA', label: 'Bogotá D.C. y Sabana (Huacal Estructural)', cost: 25000, eta: '2–3 días hábiles' },
+  { id: 'MEDELLIN_PRINCIPALES', label: 'Medellín, Cali, Eje Cafetero y Costa', cost: 38000, eta: '3–5 días hábiles' },
+  { id: 'NACIONAL', label: 'Resto del País (Transporte Especializado)', cost: 55000, eta: '5–8 días hábiles' },
+  { id: 'PICKUP', label: 'Recogida en Taller (Bogotá)', cost: 0, eta: 'Sin costo de flete' },
+];
+
+export const ACABADOS_COLORES: readonly OpcionAcabadoColor[] = [
+  {
+    id: 'cemento-natural',
+    name: 'Gris Cemento Puro',
+    hex: '#A7A7A2',
+    textureDesc: 'Poro arquitectónico controlado, sellado nanométrico mate',
+    surchargeCop: 0,
+  },
+  {
+    id: 'blanco-mineral',
+    name: 'Blanco Mineral Calizo',
+    hex: '#E6E4DD',
+    textureDesc: 'Cemento estructural blanco con áridos de mármol pulverizado',
+    surchargeCop: 15000,
+  },
+  {
+    id: 'grafito-profundo',
+    name: 'Grafito Brutalista',
+    hex: '#292B2B',
+    textureDesc: 'Óxido de hierro sintético Bayferrox® negro profundo',
+    surchargeCop: 20000,
+  },
+  {
+    id: 'arena-caliza',
+    name: 'Arena Tierra Cálida',
+    hex: '#D5C8B5',
+    textureDesc: 'Pigmentación ocre mineral inspirada en tapia pisada andina',
+    surchargeCop: 15000,
+  },
+  {
+    id: 'verde-oliva',
+    name: 'Oliva Botánico',
+    hex: '#596153',
+    textureDesc: 'Óxido de cromo mineral de baja saturación',
+    surchargeCop: 25000,
+  },
+  {
+    id: 'champagne-mineral',
+    name: 'Travertino Champagne',
+    hex: '#B6A17E',
+    textureDesc: 'Micro-agregado de cuarzo dorado y sílice desbastado',
+    surchargeCop: 30000,
+  },
+];
+
+export const COLECCION_PERMANENTE: readonly ProductoCatalogo[] = [
+  {
+    id: 'cr-001',
+    reference: 'CR-001',
+    slug: 'cilindro-puro-cr-001',
+    name: 'Cilindro Puro Bisel 45°',
+    subtitle: 'Sección áurea con chaflán superior de precisión',
+    collection: 'Serie Monolítica',
+    description:
+      'Contenedor monolítico vaciado en concreto de ultra-alto desempeño (UHPC). Su borde superior presenta un bisel continuo a 45° que proyecta un anillo de sombra nítida bajo iluminación cenital.',
+    architecturalNotes:
+      'Espesor de pared constante de 18 mm. Base elevada 6 mm con apoyos de neopreno de alta densidad para proteger pisos de madera o mármol.',
+    basePriceCop: 185000,
+    inStock: true,
+    stockCount: 12,
+    madeToOrder: false,
+    leadTimeDays: 3,
+    geometryType: 'cylinder',
+    defaultColorHex: '#A7A7A2',
+    drainageIncluded: true,
+    indoorOutdoor: 'Todo Clima (Sellado Hidrófugo)',
+    variants: [
+      { size: 'S', label: 'Escala S — Mesa / Estudio', dimensions: 'Ø 18 × H 20 cm', weightKg: 3.4, priceCop: 145000, skuSuffix: 'S' },
+      { size: 'M', label: 'Escala M — Piso / Rincón', dimensions: 'Ø 28 × H 32 cm', weightKg: 7.8, priceCop: 185000, skuSuffix: 'M' },
+      { size: 'L', label: 'Escala L — Monumental', dimensions: 'Ø 42 × H 48 cm', weightKg: 18.5, priceCop: 310000, skuSuffix: 'L' },
+    ],
+  },
+  {
+    id: 'cr-002',
+    reference: 'CR-002',
+    slug: 'prisma-facetado-cr-002',
+    name: 'Prisma Facetado Octogonal',
+    subtitle: 'Geometría de aristas vivas y descomposición lumínica',
+    collection: 'Serie Facetada',
+    description:
+      'Ocho caras planas convergen en aristas tensas logradas mediante moldes elastoméricos de grado industrial. Cada plano captura un gradiente distinto de luz natural a lo largo del día.',
+    architecturalNotes:
+      'Reforzado con microfibra alcalirresistente (AR-Glass). Ideal para cactus columnares, euphorbias y especies de porte escultórico.',
+    basePriceCop: 235000,
+    inStock: true,
+    stockCount: 7,
+    madeToOrder: false,
+    leadTimeDays: 4,
+    geometryType: 'octagon',
+    defaultColorHex: '#292B2B',
+    drainageIncluded: true,
+    indoorOutdoor: 'Todo Clima (Sellado Hidrófugo)',
+    variants: [
+      { size: 'S', label: 'Escala S — Consola', dimensions: 'Ø 20 × H 22 cm', weightKg: 4.1, priceCop: 175000, skuSuffix: 'S' },
+      { size: 'M', label: 'Escala M — Arquitectónica', dimensions: 'Ø 32 × H 36 cm', weightKg: 9.6, priceCop: 235000, skuSuffix: 'M' },
+      { size: 'L', label: 'Escala L — Galería', dimensions: 'Ø 46 × H 54 cm', weightKg: 22.0, priceCop: 365000, skuSuffix: 'L' },
+    ],
+  },
+  {
+    id: 'cr-003',
+    reference: 'CR-003',
+    slug: 'terrazo-mineral-cr-003',
+    name: 'Cono Invertido Terrazo Andino',
+    subtitle: 'Agregado expuesto de cuarzo y basalto pulido al diamante',
+    collection: 'Terrazo Andino',
+    description:
+      'Silueta troncocónica de estabilidad visual imponente. Tras 14 días de fraguado inicial, la superficie se desbasta manualmente con discos diamantados hasta grano 3000 para revelar la granulometría de cuarzos andinos.',
+    architecturalNotes:
+      'Cada pieza presenta un patrón geológico irrepetible. Sellado hidrofóbico y oleofóbico de grado museográfico.',
+    basePriceCop: 290000,
+    inStock: false,
+    stockCount: 0,
+    madeToOrder: true,
+    leadTimeDays: 8,
+    geometryType: 'cone',
+    defaultColorHex: '#D5C8B5',
+    drainageIncluded: true,
+    indoorOutdoor: 'Todo Clima (Sellado Hidrófugo)',
+    variants: [
+      { size: 'S', label: 'Escala S — Sobremesa', dimensions: 'Ø 22 × H 24 cm', weightKg: 5.2, priceCop: 220000, skuSuffix: 'S' },
+      { size: 'M', label: 'Escala M — Sala / Lobby', dimensions: 'Ø 35 × H 40 cm', weightKg: 11.4, priceCop: 290000, skuSuffix: 'M' },
+      { size: 'L', label: 'Escala L — Atrio', dimensions: 'Ø 50 × H 58 cm', weightKg: 26.5, priceCop: 440000, skuSuffix: 'L' },
+    ],
+  },
+  {
+    id: 'cr-004',
+    reference: 'CR-004',
+    slug: 'escultura-organica-cr-004',
+    name: 'Vasija Biomórfica Nervada',
+    subtitle: 'Curvatura continua con estrías verticales de bajo relieve',
+    collection: 'Serie Biomórfica',
+    description:
+      'Diálogo entre la rigidez pétrea del concreto y la fluidez orgánica del barro cocido tradicional. Sus acanaladuras verticales estilizan la silueta y acentúan la textura mineral táctil.',
+    architecturalNotes:
+      'Curado húmedo prolongado de 28 días para garantizar cero fisuración por retracción hidráulica en las nervaduras.',
+    basePriceCop: 260000,
+    inStock: true,
+    stockCount: 5,
+    madeToOrder: false,
+    leadTimeDays: 5,
+    geometryType: 'organic',
+    defaultColorHex: '#E6E4DD',
+    drainageIncluded: true,
+    indoorOutdoor: 'Interior & Exterior Cubierto',
+    variants: [
+      { size: 'S', label: 'Escala S — Íntima', dimensions: 'Ø 20 × H 25 cm', weightKg: 4.5, priceCop: 195000, skuSuffix: 'S' },
+      { size: 'M', label: 'Escala M — Estándar', dimensions: 'Ø 34 × H 38 cm', weightKg: 10.2, priceCop: 260000, skuSuffix: 'M' },
+      { size: 'L', label: 'Escala L — Escultórica', dimensions: 'Ø 48 × H 52 cm', weightKg: 21.0, priceCop: 390000, skuSuffix: 'L' },
+    ],
+  },
+  {
+    id: 'cr-005',
+    reference: 'CR-005',
+    slug: 'monolito-rectangular-cr-005',
+    name: 'Monolito Horizontal Jardinera',
+    subtitle: 'Bloque arquitectónico lineal para división de espacios y terrazas',
+    collection: 'Serie Monolítica',
+    description:
+      'Volumen prismático de proporción 3:1 diseñado para perfilar perímetros arquitectónicos, balcones, oficinas contemporáneas y accesos corporativos.',
+    architecturalNotes:
+      'Incluye doble perforación de drenaje con tapón removible y cámara interna de aligeramiento estructural.',
+    basePriceCop: 380000,
+    inStock: false,
+    stockCount: 0,
+    madeToOrder: true,
+    leadTimeDays: 10,
+    geometryType: 'monolith',
+    defaultColorHex: '#596153',
+    drainageIncluded: true,
+    indoorOutdoor: 'Todo Clima (Sellado Hidrófugo)',
+    variants: [
+      { size: 'S', label: 'Escala S — Balcón 60 cm', dimensions: '60 × 22 × H 24 cm', weightKg: 14.0, priceCop: 295000, skuSuffix: 'S' },
+      { size: 'M', label: 'Escala M — Terraza 80 cm', dimensions: '80 × 28 × H 32 cm', weightKg: 24.5, priceCop: 380000, skuSuffix: 'M' },
+      { size: 'L', label: 'Escala L — Paisajismo 110 cm', dimensions: '110 × 35 × H 40 cm', weightKg: 42.0, priceCop: 540000, skuSuffix: 'L' },
+    ],
+  },
+  {
+    id: 'cr-006',
+    reference: 'CR-006',
+    slug: 'plinto-pedestal-cr-006',
+    name: 'Copa Brutalista sobre Plinto',
+    subtitle: 'Doble volumen geométrico en ensamble monolítico',
+    collection: 'Serie Facetada',
+    description:
+      'Inspirada en la arquitectura cívica latinoamericana de los años 60. Combina una base cúbica retraída que genera un efecto de levitación sobre el piso con un cáliz cilíndrico de pared gruesa.',
+    architecturalNotes:
+      'Centro de gravedad bajo para máxima estabilidad ante viento en terrazas de gran altura.',
+    basePriceCop: 320000,
+    inStock: true,
+    stockCount: 4,
+    madeToOrder: false,
+    leadTimeDays: 6,
+    geometryType: 'vessel',
+    defaultColorHex: '#B6A17E',
+    drainageIncluded: true,
+    indoorOutdoor: 'Todo Clima (Sellado Hidrófugo)',
+    variants: [
+      { size: 'S', label: 'Escala S — Galería', dimensions: 'Ø 24 × H 28 cm', weightKg: 6.8, priceCop: 245000, skuSuffix: 'S' },
+      { size: 'M', label: 'Escala M — Pórtico', dimensions: 'Ø 36 × H 44 cm', weightKg: 14.2, priceCop: 320000, skuSuffix: 'M' },
+      { size: 'L', label: 'Escala L — Museo', dimensions: 'Ø 52 × H 62 cm', weightKg: 31.0, priceCop: 495000, skuSuffix: 'L' },
+    ],
+  },
+];
+
+export function obtenerPrecioBaseCatalogo(skuOReferencia: string, talla: TallaProducto): number | null {
+  const refMatch = skuOReferencia.match(/^(CR-\d{3})/i)?.[1]?.toUpperCase();
+  if (!refMatch) return null;
+  const producto = COLECCION_PERMANENTE.find((p) => p.reference === refMatch);
+  const variante = producto?.variants.find((v) => v.size === talla);
+  return variante ? variante.priceCop : null;
+}
+
+export function obtenerRecargoAcabado(nombreAcabado: string): number {
+  const acabado = ACABADOS_COLORES.find((c) => c.name.toLowerCase() === nombreAcabado.trim().toLowerCase());
+  return acabado ? acabado.surchargeCop : 0;
+}
+
+export function calcularPrecioStlPorEscala(precioBase: number, talla: TallaProducto, nombreAcabado?: string): number {
+  const baseValida = precioBase > 0 ? precioBase : 185000;
+  const escalado = Math.round((baseValida * MULTIPLICADORES_ESCALA[talla].multiplier) / 1000) * 1000;
+  const recargo = nombreAcabado ? obtenerRecargoAcabado(nombreAcabado) : 0;
+  return escalado + recargo;
+}
+
+export function obtenerTarifaEnvio(zonaSolicitada?: string): TarifaEnvio {
+  const encontrada = ZONAS_ENVIO.find((z) => z.id === zonaSolicitada);
+  return encontrada ?? ZONAS_ENVIO[0];
+}
+
+export function calcularCostoEnvio(subtotal: number, zonaSolicitada?: string): { tarifa: TarifaEnvio; costo: number } {
+  const tarifa = obtenerTarifaEnvio(zonaSolicitada);
+  const esGratis = subtotal >= UMBRAL_ENVIO_GRATIS_COP && tarifa.id === 'BOGOTA';
+  return { tarifa, costo: esGratis ? 0 : tarifa.cost };
+}
+
+export function calcularIvaIncluido(total: number): number {
+  return Math.round(total - total / (1 + TASA_IVA));
+}

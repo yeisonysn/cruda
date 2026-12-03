@@ -1,0 +1,263 @@
+import crypto from 'crypto';
+import { Router } from 'express';
+import {
+  calcularCostoEnvio,
+  calcularIvaIncluido,
+  calcularPrecioStlPorEscala,
+  obtenerPrecioBaseCatalogo,
+  obtenerRecargoAcabado,
+  type TallaProducto,
+} from '../../compartido/catalogo.js';
+import {
+  ID_TIENDA_PRINCIPAL,
+  TRANSICIONES_PEDIDO_VALIDAS,
+  type EstadoPedido,
+} from '../../compartido/constantes.js';
+import { guardarPedidos, leerMateras, leerPedidos } from '../datos/almacenJson.js';
+import { verificarToken } from '../middlewares/autenticacion.js';
+import { crearLimitadorPeticiones } from '../middlewares/limitePeticiones.js';
+import { enviarCorreoEstadoPedido, enviarCorreosPedidoCreado } from '../servicios/correoServicio.js';
+import type { HistorialEstadoPedido, ItemPedidoRegistro, PedidoRegistro } from '../tipos/modelos.js';
+
+export const pedidosRutas = Router();
+
+const limitadorPedidos = crearLimitadorPeticiones({
+  ventanaMs: 10 * 60 * 1000,
+  maximo: 25,
+  mensaje: 'Has realizado demasiadas solicitudes de pedido. Intenta nuevamente en unos minutos.',
+});
+
+function generarNumeroOrdenUnico(pedidosExistentes: PedidoRegistro[]): string {
+  const existentes = new Set(pedidosExistentes.map((p) => p.orderNumber));
+  const anio = new Date().getFullYear();
+  for (let intento = 0; intento < 20; intento += 1) {
+    const sufijo = crypto.randomInt(100000, 999999);
+    const candidato = `CRU-${anio}-${sufijo}`;
+    if (!existentes.has(candidato)) return candidato;
+  }
+  return `CRU-${anio}-${Date.now().toString().slice(-6)}`;
+}
+
+function enmascararNombre(nombreCompleto: string): string {
+  const partes = nombreCompleto.trim().split(/\s+/);
+  if (partes.length <= 1) return partes[0] || 'Cliente';
+  return `${partes[0]} ${partes[1][0]?.toUpperCase() || ''}.`;
+}
+
+function proyectarPedidoPublico(pedido: PedidoRegistro) {
+  return {
+    id: pedido.id,
+    orderNumber: pedido.orderNumber,
+    status: pedido.status,
+    subtotal: pedido.subtotal,
+    shippingCost: pedido.shippingCost,
+    taxIncluded: pedido.taxIncluded,
+    total: pedido.total,
+    shippingMethod: pedido.shippingMethod,
+    paymentMethod: pedido.paymentMethod,
+    paymentReference: pedido.paymentReference,
+    createdAt: pedido.createdAt,
+    customer: {
+      fullName: enmascararNombre(pedido.customer.fullName),
+      email: '',
+      phone: pedido.customer.phone ? `***${pedido.customer.phone.slice(-4)}` : '',
+      city: pedido.customer.city,
+      address: 'Dirección protegida por privacidad',
+    },
+    items: pedido.items,
+    history: pedido.history,
+  };
+}
+
+pedidosRutas.post('/orders', limitadorPedidos, async (req, res) => {
+  const idempotencyKey = req.headers['idempotency-key'] as string | undefined;
+  const pedidos = leerPedidos();
+
+  if (idempotencyKey) {
+    const existente = pedidos.find((o) => o.idempotencyKey === idempotencyKey);
+    if (existente) {
+      res.status(200).json({ order: existente, idempotentReplay: true });
+      return;
+    }
+  }
+
+  const { customer, items, shippingZone, shippingMethod, paymentMethod, simulatePaid } = (req.body || {}) as {
+    customer?: PedidoRegistro['customer'];
+    items?: ItemPedidoRegistro[];
+    shippingZone?: string;
+    shippingMethod?: string;
+    paymentMethod?: string;
+    simulatePaid?: boolean;
+  };
+
+  if (!customer?.fullName || !customer?.email || !customer?.phone || !customer?.city || !customer?.address) {
+    res.status(400).json({
+      error: 'Datos de contacto (nombre, correo, celular, ciudad) y dirección de entrega son obligatorios.',
+    });
+    return;
+  }
+
+  if (!customer.acceptedPrivacyPolicy || !customer.acceptedTerms) {
+    res.status(400).json({
+      error: 'Debes aceptar la Política de Tratamiento de Datos (Ley 1581/2012) y los Términos Comerciales.',
+    });
+    return;
+  }
+
+  if (!Array.isArray(items) || items.length === 0) {
+    res.status(400).json({ error: 'El carrito no puede estar vacío.' });
+    return;
+  }
+
+  const materasStlRegistradas = leerMateras();
+
+  let subtotal = 0;
+  const itemsValidados: ItemPedidoRegistro[] = items.map((item) => {
+    const cantidad = Math.max(1, Math.min(50, Math.round(Number(item.quantity) || 1)));
+    const talla = (['S', 'M', 'L'].includes(String(item.size)) ? String(item.size) : 'M') as TallaProducto;
+    const sku = String(item.sku || 'CR-001');
+    const acabado = String(item.finish || 'Gris Cemento Puro');
+    const recargoAcabado = obtenerRecargoAcabado(acabado);
+
+    const precioCatalogo = obtenerPrecioBaseCatalogo(sku, talla);
+    let precioUnitarioVerificado = 0;
+
+    if (precioCatalogo !== null) {
+      precioUnitarioVerificado = precioCatalogo + recargoAcabado;
+    } else {
+      const stlCoincidente = materasStlRegistradas.find(
+        (m) => m.id === item.productId || item.name?.toLowerCase().includes(m.nombre.toLowerCase())
+      );
+      if (stlCoincidente && stlCoincidente.precio > 0) {
+        precioUnitarioVerificado = calcularPrecioStlPorEscala(stlCoincidente.precio, talla, acabado);
+      } else {
+        const precioCliente = Math.round(Number(item.unitPrice) || 185000);
+        precioUnitarioVerificado = Math.max(115000, precioCliente);
+      }
+    }
+
+    subtotal += precioUnitarioVerificado * cantidad;
+    return {
+      productId: String(item.productId || 'cr-001'),
+      sku,
+      name: String(item.name || 'Matera CRUDA'),
+      size: talla,
+      finish: acabado,
+      colorHex: String(item.colorHex || '#A7A7A2'),
+      unitPrice: precioUnitarioVerificado,
+      quantity: cantidad,
+      isCustomStl: Boolean(item.isCustomStl),
+      leadTimeDays: Number(item.leadTimeDays) || 5,
+    };
+  });
+
+  const { tarifa, costo: costoEnvio } = calcularCostoEnvio(subtotal, shippingZone || shippingMethod);
+  const total = subtotal + costoEnvio;
+  const ivaIncluido = calcularIvaIncluido(total);
+
+  const ahoraIso = new Date().toISOString();
+  const numeroOrden = generarNumeroOrdenUnico(pedidos);
+  const estadoInicial: EstadoPedido = simulatePaid !== false ? 'PAID' : 'PENDING_PAYMENT';
+
+  const historial: HistorialEstadoPedido[] = [
+    {
+      fromStatus: null,
+      toStatus: 'PENDING_PAYMENT',
+      changedBy: 'SYSTEM',
+      note: 'Orden creada y reserva de fabricación registrada.',
+      timestamp: ahoraIso,
+    },
+  ];
+
+  if (estadoInicial === 'PAID') {
+    historial.push({
+      fromStatus: 'PENDING_PAYMENT',
+      toStatus: 'PAID',
+      changedBy: 'WOMPI_SANDBOX_WEBHOOK',
+      note: `Pago aprobado en Wompi Sandbox (${paymentMethod || 'PSE / Tarjeta'}).`,
+      timestamp: ahoraIso,
+    });
+  }
+
+  const nuevoPedido: PedidoRegistro = {
+    id: `ord_${Date.now()}`,
+    orderNumber: numeroOrden,
+    storeId: ID_TIENDA_PRINCIPAL,
+    idempotencyKey,
+    customer,
+    shippingMethod: tarifa.label,
+    shippingZone: tarifa.id,
+    shippingCost: costoEnvio,
+    subtotal,
+    taxIncluded: ivaIncluido,
+    total,
+    paymentMethod: paymentMethod || 'WOMPI_SANDBOX',
+    paymentReference: `WMP-SBX-${Date.now().toString().slice(-7)}`,
+    status: estadoInicial,
+    items: itemsValidados,
+    history: historial,
+    createdAt: ahoraIso,
+    updatedAt: ahoraIso,
+  };
+
+  pedidos.unshift(nuevoPedido);
+  guardarPedidos(pedidos);
+
+  const resultadoCorreo = await enviarCorreosPedidoCreado(nuevoPedido);
+  res.status(201).json({ order: nuevoPedido, emailNotified: resultadoCorreo.sent });
+});
+
+pedidosRutas.get('/orders/:orderNumber', (req, res) => {
+  const { orderNumber } = req.params;
+  const pedidos = leerPedidos();
+  const encontrado = pedidos.find(
+    (o) => o.orderNumber.toUpperCase() === orderNumber.trim().toUpperCase() || o.id === orderNumber
+  );
+
+  if (!encontrado) {
+    res.status(404).json({ error: 'No encontramos un pedido con ese código de referencia.' });
+    return;
+  }
+
+  res.json({ order: proyectarPedidoPublico(encontrado) });
+});
+
+pedidosRutas.get('/admin/orders', verificarToken, (_req, res) => {
+  res.json({ orders: leerPedidos() });
+});
+
+pedidosRutas.patch('/admin/orders/:id/status', verificarToken, async (req, res) => {
+  const { id } = req.params;
+  const { toStatus, note } = (req.body || {}) as { toStatus?: EstadoPedido; note?: string };
+  const pedidos = leerPedidos();
+  const indice = pedidos.findIndex((o) => o.id === id || o.orderNumber === id);
+
+  if (indice === -1) {
+    res.status(404).json({ error: 'Pedido no encontrado.' });
+    return;
+  }
+
+  const pedidoActual = pedidos[indice];
+  const permitidas = TRANSICIONES_PEDIDO_VALIDAS[pedidoActual.status] || [];
+  if (!toStatus || !permitidas.includes(toStatus)) {
+    res.status(400).json({
+      error: `Transición inválida desde ${pedidoActual.status} hacia ${toStatus}. Permitidas: ${permitidas.join(', ') || 'ninguna'}.`,
+    });
+    return;
+  }
+
+  const ahoraIso = new Date().toISOString();
+  pedidoActual.history.push({
+    fromStatus: pedidoActual.status,
+    toStatus,
+    changedBy: 'ADMIN',
+    note: note?.trim() || `Estado actualizado a ${toStatus}`,
+    timestamp: ahoraIso,
+  });
+  pedidoActual.status = toStatus;
+  pedidoActual.updatedAt = ahoraIso;
+
+  guardarPedidos(pedidos);
+  const resultadoCorreo = await enviarCorreoEstadoPedido(pedidoActual, note?.trim());
+  res.json({ order: pedidoActual, emailNotified: resultadoCorreo.sent });
+});
