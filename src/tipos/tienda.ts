@@ -1,0 +1,102 @@
+import type { EstadoPedido } from '../../compartido/constantes';
+import type { TallaProducto, ZonaEnvioId } from '../../compartido/catalogo';
+
+export interface MateraStlServidor {
+  id: string;
+  nombre: string;
+  descripcion?: string;
+  precio: number;
+  color?: string;
+  archivo: string;
+  archivoUrl: string;
+  imagen?: string;
+  imagenUrl?: string;
+  creadoEn?: string;
+}
+
+export interface ItemCarrito {
+  cartItemId: string;
+  productId: string;
+  sku: string;
+  name: string;
+  size: TallaProducto;
+  finish: string;
+  colorHex: string;
+  unitPrice: number;
+  quantity: number;
+  isCustomStl?: boolean;
+  leadTimeDays: number;
+}
+
+export interface RespuestaPedido {
+  id: string;
+  orderNumber: string;
+  status: EstadoPedido | string;
+  subtotal: number;
+  shippingCost: number;
+  taxIncluded: number;
+  total: number;
+  shippingMethod: string;
+  paymentMethod: string;
+  paymentReference: string;
+  createdAt: string;
+  customer: {
+    fullName: string;
+    email: string;
+    phone: string;
+    city: string;
+    address: string;
+  };
+  items: Array<{
+    sku: string;
+    name: string;
+    size: string;
+    finish: string;
+    unitPrice: number;
+    quantity: number;
+  }>;
+  history: Array<{
+    fromStatus: string | null;
+    toStatus: string;
+    changedBy: string;
+    note: string;
+    timestamp: string;
+  }>;
+}
+
+export interface FormularioCliente {
+  fullName: string;
+  email: string;
+  phone: string;
+  city: string;
+  address: string;
+  notes: string;
+  acceptedPrivacyPolicy: boolean;
+  acceptedTerms: boolean;
+}
+
+export interface FormularioContacto {
+  name: string;
+  phone: string;
+  email: string;
+  message: string;
+}
+
+export interface ArticuloPersonalizadoLab {
+  productId: string;
+  name: string;
+  sku: string;
+  priceCop: number;
+  colorHex: string;
+  finishName: string;
+  size: TallaProducto;
+  isCustomStl: boolean;
+}
+
+export interface PayloadCrearPedido {
+  customer: FormularioCliente;
+  items: Array<Omit<ItemCarrito, 'cartItemId'>>;
+  shippingZone: ZonaEnvioId;
+  shippingMethod: ZonaEnvioId;
+  paymentMethod: string;
+}
