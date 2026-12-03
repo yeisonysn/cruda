@@ -15,6 +15,7 @@ export default defineConfig({
             'three',
             'three/examples/jsm/controls/OrbitControls.js',
             'three/examples/jsm/loaders/STLLoader.js',
+            'three/examples/jsm/environments/RoomEnvironment.js',
           ],
           'vendor-icons': ['lucide-react'],
         },

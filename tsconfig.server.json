@@ -8,7 +8,7 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["server/**/*.ts"],
+  "include": ["server/**/*.ts", "api/**/*.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules"]
 }
 
