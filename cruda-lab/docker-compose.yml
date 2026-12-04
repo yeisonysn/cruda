@@ -45,6 +45,9 @@ services:
       N8N_DEFAULT_BINARY_DATA_MODE: "filesystem"
       GENERIC_TIMEZONE: ${GENERIC_TIMEZONE}
       TZ: ${GENERIC_TIMEZONE}
+      META_VERIFY_TOKEN: ${META_VERIFY_TOKEN:-cruda_meta_verify_2026}
+      META_IG_ACCESS_TOKEN: ${META_IG_ACCESS_TOKEN:-}
+      CRUDA_WEB_URL: ${CRUDA_WEB_URL:-https://cruda.vercel.app}
     volumes:
       - n8n_data:/home/node/.n8n
       - ./local-files:/files # Carpeta compartida para STL y PDFs exportables a Google Drive

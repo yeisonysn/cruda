@@ -1,8 +1,46 @@
 {
   "id": "crudaMktIgMvp003",
-  "name": "CRUDA – Marketing Instagram MVP (Palabra Clave + Handoff ref)",
+  "name": "CRUDA – Marketing Instagram MVP (Meta Graph API + Handoff ref)",
   "active": false,
   "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "cruda-marketing-instagram",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c3a00001-0000-4000-8000-000000000010",
+      "webhookId": "cruda-marketing-instagram-verify",
+      "name": "Meta Verificación Webhook (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 40]
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $input.first().json.query || {};\nconst mode = q['hub.mode'];\nconst token = q['hub.verify_token'];\nconst challenge = q['hub.challenge'] || '';\nconst expected = $env.META_VERIFY_TOKEN || 'cruda_meta_verify_2026';\nconst valido = mode === 'subscribe' && token === expected;\nreturn [{ json: { valido, challenge: String(challenge) } }];"
+      },
+      "id": "c3a00001-0000-4000-8000-000000000011",
+      "name": "Validar Verify Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 40]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.valido ? $json.challenge : 'Token de verificación inválido' }}",
+        "options": {
+          "responseCode": "={{ $json.valido ? 200 : 403 }}"
+        }
+      },
+      "id": "c3a00001-0000-4000-8000-000000000012",
+      "name": "Responder Challenge a Meta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [700, 40]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -12,20 +50,20 @@
       },
       "id": "c3a00001-0000-4000-8000-000000000001",
       "webhookId": "cruda-marketing-instagram",
-      "name": "Webhook Instagram (Meta / Pruebas)",
+      "name": "Webhook Instagram (Meta POST / Pruebas)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [220, 320]
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst texto = String(body.texto || body.message || body.comment_text || '').trim();\nconst textoNorm = texto.toLowerCase();\nconst plataforma = body.plataforma === 'facebook' ? 'facebook' : 'instagram';\nconst usuarioId = String(body.usuario_id || body.sender_id || `anon_${Date.now()}`);\nconst handle = String(body.handle || body.username || '').replace(/^@/, '');\nconst nombreVisible = String(body.nombre || handle || 'Prospecto Social');\nconst contentId = String(body.content_id || body.post_id || 'dm_organico');\nconst skuInteres = String(body.sku_interes || 'CR-001');\nconst tallaInteres = ['S', 'M', 'L'].includes(String(body.talla_interes)) ? String(body.talla_interes) : 'M';\n\nconst palabrasReclamo = ['dañad', 'roto', 'rota', 'garantia', 'garantía', 'reclamo', 'demora', 'estafa', 'queja'];\nconst esReclamo = palabrasReclamo.some((p) => textoNorm.includes(p));\n\nconst palabrasB2B = ['arquitect', 'hotel', 'proyecto', 'interioris', 'mayorista', 'constructora', 'unidades', 'lote'];\nconst esB2B = palabrasB2B.some((p) => textoNorm.includes(p));\n\nconst palabrasComerciales = ['catalogo', 'catálogo', 'precio', 'valor', 'medidas', 'info', 'cotizar', '3d', 'stl', 'envio', 'envío', 'comprar'];\nconst palabraClave = palabrasComerciales.find((p) => textoNorm.includes(p)) || (esB2B ? 'proyecto_b2b' : '');\n\nconst requiereHandoff = !esReclamo && Boolean(palabraClave);\nconst segmento = esB2B ? 'B2B' : 'B2C';\nconst sufijo = Math.random().toString(36).slice(2, 6).toUpperCase();\nconst codigoRef = `${plataforma === 'facebook' ? 'FB' : 'IG'}-${sufijo}`;\n\nconst dominioWeb = $env.CRUDA_WEB_URL || 'https://cruda.vercel.app';\nconst enlaceEstudio3d = `${dominioWeb}/?ref=${codigoRef}&utm_source=${plataforma}&utm_content=${encodeURIComponent(contentId)}#visualizador-3d`;\nconst mensajeWa = encodeURIComponent(`Hola CRUDA, vengo de ${plataforma === 'facebook' ? 'Facebook' : 'Instagram'} interesado en ${skuInteres} (${tallaInteres}). [Ref: ${codigoRef}]`);\nconst enlaceWhatsapp = `https://wa.me/573043895930?text=${mensajeWa}`;\n\nconst destino = esB2B ? 'whatsapp' : 'web_3d';\nconst mensajeDmSugerido = esB2B\n  ? `Hola ${nombreVisible}. En CRUDA trabajamos proyectos arquitectónicos y por volumen en concreto UHPC. Puedes escribirnos directo a WhatsApp para atención de proyecto aquí: ${enlaceWhatsapp}`\n  : `Hola ${nombreVisible}. Gracias por escribir a CRUDA. Puedes explorar nuestras piezas, acabados y medidas en nuestro Estudio 3D aquí: ${enlaceEstudio3d} — o cotizar directo por WhatsApp: ${enlaceWhatsapp}`;\n\nreturn [{\n  json: {\n    plataforma,\n    usuarioId,\n    handle,\n    nombreVisible,\n    contentId,\n    texto,\n    esReclamo,\n    requiereHandoff,\n    palabraClave: palabraClave || 'ninguna',\n    segmento,\n    skuInteres,\n    tallaInteres,\n    codigoRef,\n    destino,\n    resumenContexto: `Origen ${plataforma} (${contentId}). Mensaje: ${texto.slice(0, 140)}`,\n    enlaceEstudio3d,\n    enlaceWhatsapp,\n    mensajeDmSugerido\n  }\n}];"
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\n\nlet plataforma = body.object === 'page' || body.plataforma === 'facebook' ? 'facebook' : 'instagram';\nlet origenEvento = 'prueba_manual';\nlet usuarioId = '';\nlet handle = '';\nlet nombreVisible = 'Prospecto Social';\nlet contentId = 'dm_organico';\nlet commentId = '';\nlet texto = '';\nlet esEcho = false;\n\n// 1. Formato oficial Meta Instagram/Messenger DM\nif (Array.isArray(body.entry) && body.entry[0]?.messaging?.[0]) {\n  const ev = body.entry[0].messaging[0];\n  origenEvento = 'meta_dm';\n  esEcho = Boolean(ev.message?.is_echo);\n  usuarioId = String(ev.sender?.id || '');\n  texto = String(ev.message?.text || '').trim();\n  contentId = 'ig_dm_directo';\n}\n// 2. Formato oficial Meta Comentarios de Instagram\nelse if (Array.isArray(body.entry) && body.entry[0]?.changes?.[0]?.field === 'comments') {\n  const val = body.entry[0].changes[0].value || {};\n  origenEvento = 'meta_comment';\n  usuarioId = String(val.from?.id || '');\n  handle = String(val.from?.username || '').replace(/^@/, '');\n  nombreVisible = handle || 'Prospecto Instagram';\n  commentId = String(val.id || '');\n  contentId = String(val.media?.id || 'ig_post');\n  texto = String(val.text || '').trim();\n}\n// 3. Formato de prueba manual\nelse {\n  usuarioId = String(body.usuario_id || body.sender_id || `test_${Date.now()}`);\n  handle = String(body.handle || body.username || '').replace(/^@/, '');\n  nombreVisible = String(body.nombre || handle || 'Prospecto Social');\n  contentId = String(body.content_id || body.post_id || 'dm_organico');\n  texto = String(body.texto || body.message || body.comment_text || '').trim();\n}\n\nconst skuInteres = String(body.sku_interes || 'CR-001');\nconst tallaInteres = ['S', 'M', 'L'].includes(String(body.talla_interes)) ? String(body.talla_interes) : 'M';\nconst textoNorm = texto.toLowerCase();\n\nconst palabrasReclamo = ['dañad', 'roto', 'rota', 'garantia', 'garantía', 'reclamo', 'demora', 'estafa', 'queja'];\nconst esReclamo = palabrasReclamo.some((p) => textoNorm.includes(p));\n\nconst palabrasB2B = ['arquitect', 'hotel', 'proyecto', 'interioris', 'mayorista', 'constructora', 'unidades', 'lote'];\nconst esB2B = palabrasB2B.some((p) => textoNorm.includes(p));\n\nconst palabrasComerciales = ['catalogo', 'catálogo', 'precio', 'valor', 'medidas', 'info', 'cotizar', '3d', 'stl', 'envio', 'envío', 'comprar'];\nconst palabraClave = palabrasComerciales.find((p) => textoNorm.includes(p)) || (esB2B ? 'proyecto_b2b' : '');\n\nconst requiereHandoff = !esEcho && Boolean(texto) && !esReclamo && Boolean(palabraClave);\nconst segmento = esB2B ? 'B2B' : 'B2C';\nconst sufijo = Math.random().toString(36).slice(2, 6).toUpperCase();\nconst codigoRef = `${plataforma === 'facebook' ? 'FB' : 'IG'}-${sufijo}`;\n\nconst dominioWeb = $env.CRUDA_WEB_URL || 'https://cruda.vercel.app';\nconst enlaceEstudio3d = `${dominioWeb}/?ref=${codigoRef}&utm_source=${plataforma}&utm_content=${encodeURIComponent(contentId)}#visualizador-3d`;\nconst mensajeWa = encodeURIComponent(`Hola CRUDA, vengo de ${plataforma === 'facebook' ? 'Facebook' : 'Instagram'} interesado en ${skuInteres} (${tallaInteres}). [Ref: ${codigoRef}]`);\nconst enlaceWhatsapp = `https://wa.me/573043895930?text=${mensajeWa}`;\n\nconst destino = esB2B ? 'whatsapp' : 'web_3d';\nconst saludo = handle ? `@${handle}` : nombreVisible;\nconst mensajeDmSugerido = esB2B\n  ? `Hola ${saludo}. En CRUDA desarrollamos proyectos arquitectónicos y por volumen en concreto UHPC. Escríbenos directo a WhatsApp para atención de proyecto aquí: ${enlaceWhatsapp}`\n  : `Hola ${saludo}. Gracias por escribir a CRUDA. Explora nuestras materas, acabados y medidas en el Estudio 3D aquí: ${enlaceEstudio3d} — o cotiza directo por WhatsApp: ${enlaceWhatsapp}`;\n\nconst tieneTokenMeta = Boolean($env.META_IG_ACCESS_TOKEN);\nconst debeEnviarDmMeta = requiereHandoff && tieneTokenMeta && (origenEvento === 'meta_dm' || origenEvento === 'meta_comment');\nconst metaRecipient = origenEvento === 'meta_comment' && commentId ? { comment_id: commentId } : { id: usuarioId };\n\nreturn [{\n  json: {\n    plataforma,\n    origenEvento,\n    esEcho,\n    usuarioId: usuarioId || `anon_${Date.now()}`,\n    handle,\n    nombreVisible,\n    contentId,\n    commentId,\n    texto,\n    esReclamo,\n    requiereHandoff,\n    palabraClave: palabraClave || 'ninguna',\n    segmento,\n    skuInteres,\n    tallaInteres,\n    codigoRef,\n    destino,\n    resumenContexto: `Origen ${plataforma} (${origenEvento} / ${contentId}). Mensaje: ${texto.slice(0, 140)}`,\n    enlaceEstudio3d,\n    enlaceWhatsapp,\n    mensajeDmSugerido,\n    debeEnviarDmMeta,\n    metaRecipient\n  }\n}];"
       },
       "id": "c3a00001-0000-4000-8000-000000000002",
-      "name": "Clasificar Intención y Generar ref",
+      "name": "Parsear Meta, Clasificar Intención y Generar ref",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 300]
+      "position": [460, 320]
     },
     {
       "parameters": {
@@ -53,7 +91,7 @@
       "name": "¿Aplica Handoff Automático?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [700, 320]
     },
     {
       "parameters": {
@@ -70,7 +108,7 @@
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 1500,
-      "position": [960, 200],
+      "position": [940, 220],
       "credentials": {
         "postgres": {
           "id": "pgCrudaAgente001",
@@ -80,42 +118,123 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-meta-dm",
+              "leftValue": "={{ $('Parsear Meta, Clasificar Intención y Generar ref').item.json.debeEnviarDmMeta }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "c3a00001-0000-4000-8000-000000000007",
+      "name": "¿Enviar DM por Meta Graph API?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1180, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/me/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.META_IG_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ recipient: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.metaRecipient, message: { text: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.mensajeDmSugerido } }) }}",
+        "options": {}
+      },
+      "id": "c3a00001-0000-4000-8000-000000000008",
+      "name": "Enviar DM Instagram (Meta Graph API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "position": [1420, 140]
+    },
+    {
+      "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { ok: true, accion: 'handoff_creado', codigo_ref: $('Clasificar Intención y Generar ref').item.json.codigoRef, segmento: $('Clasificar Intención y Generar ref').item.json.segmento, destino: $('Clasificar Intención y Generar ref').item.json.destino, enlace_estudio_3d: $('Clasificar Intención y Generar ref').item.json.enlaceEstudio3d, enlace_whatsapp: $('Clasificar Intención y Generar ref').item.json.enlaceWhatsapp, mensaje_dm_sugerido: $('Clasificar Intención y Generar ref').item.json.mensajeDmSugerido } }}",
+        "responseBody": "={{ { ok: true, accion: 'handoff_creado', dm_enviado_meta: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.debeEnviarDmMeta, codigo_ref: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.codigoRef, segmento: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.segmento, destino: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.destino, enlace_estudio_3d: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.enlaceEstudio3d, enlace_whatsapp: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.enlaceWhatsapp, mensaje_dm_sugerido: $('Parsear Meta, Clasificar Intención y Generar ref').item.json.mensajeDmSugerido } }}",
         "options": {}
       },
       "id": "c3a00001-0000-4000-8000-000000000005",
       "name": "Responder Handoff",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [1220, 200]
+      "position": [1680, 220]
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { ok: true, accion: $json.esReclamo ? 'alerta_humana_reclamo' : 'sin_respuesta_automatica', motivo: $json.esReclamo ? 'Posible reclamo o garantía: silencio del bot y revisión humana obligatoria.' : 'Sin palabra clave de campaña: se evita respuesta genérica.' } }}",
+        "responseBody": "={{ { ok: true, accion: $json.esEcho ? 'ignorado_echo' : ($json.esReclamo ? 'alerta_humana_reclamo' : 'sin_respuesta_automatica'), motivo: $json.esEcho ? 'Mensaje propio (echo) ignorado para evitar bucle.' : ($json.esReclamo ? 'Posible reclamo o garantía: silencio del bot y revisión humana obligatoria.' : 'Sin palabra clave de campaña: se evita respuesta genérica.') } }}",
         "options": {}
       },
       "id": "c3a00001-0000-4000-8000-000000000006",
       "name": "Responder Silencio / Revisión Humana",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [960, 420]
+      "position": [940, 440]
     }
   ],
   "connections": {
-    "Webhook Instagram (Meta / Pruebas)": {
+    "Meta Verificación Webhook (GET)": {
       "main": [
         [
           {
-            "node": "Clasificar Intención y Generar ref",
+            "node": "Validar Verify Token",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Clasificar Intención y Generar ref": {
+    "Validar Verify Token": {
+      "main": [
+        [
+          {
+            "node": "Responder Challenge a Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Instagram (Meta POST / Pruebas)": {
+      "main": [
+        [
+          {
+            "node": "Parsear Meta, Clasificar Intención y Generar ref",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Meta, Clasificar Intención y Generar ref": {
       "main": [
         [
           {
@@ -145,6 +264,35 @@
       ]
     },
     "Guardar Lead y Handoff en Postgres": {
+      "main": [
+        [
+          {
+            "node": "¿Enviar DM por Meta Graph API?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Enviar DM por Meta Graph API?": {
+      "main": [
+        [
+          {
+            "node": "Enviar DM Instagram (Meta Graph API)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar DM Instagram (Meta Graph API)": {
       "main": [
         [
           {
