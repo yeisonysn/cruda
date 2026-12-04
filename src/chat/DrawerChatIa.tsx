@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
-import { enviarMensajeChatIa } from '../servicios/chatIaServicio';
+import { enviarMensajeChatIa, obtenerContextoSocial } from '../servicios/chatIaServicio';
 import { obtenerMensajeError } from '../utilidades/errores';
 
 interface MensajeChat {
@@ -61,6 +61,7 @@ export const DrawerChatIa: React.FC<PropiedadesDrawerChatIa> = ({ isOpen, onOpen
   const [entrada, setEntrada] = useState<string>('');
   const [cargando, setCargando] = useState<boolean>(false);
   const [mensajeError, setMensajeError] = useState<string | null>(null);
+  const [contextoSocial] = useState(() => obtenerContextoSocial());
   const finMensajesRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -109,7 +110,7 @@ export const DrawerChatIa: React.FC<PropiedadesDrawerChatIa> = ({ isOpen, onOpen
     setMensajeError(null);
 
     try {
-      const respuesta = await enviarMensajeChatIa(textoLimpio, sessionId);
+      const respuesta = await enviarMensajeChatIa(textoLimpio, sessionId, contextoSocial);
       setMensajes((prev) => [
         ...prev,
         {
@@ -201,9 +202,16 @@ export const DrawerChatIa: React.FC<PropiedadesDrawerChatIa> = ({ isOpen, onOpen
           </div>
         </div>
 
-        <div className="px-4 py-2 bg-[#FAF8F5] border-b border-[#EAE5DC] flex items-center gap-2 font-mono text-[10px] text-[#5C5C57]">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#8C7A5E] shrink-0" />
-          <span>Precios oficiales calculados por PostgreSQL · Sujeto a aprobación humana</span>
+        <div className="px-4 py-2 bg-[#FAF8F5] border-b border-[#EAE5DC] flex items-center justify-between gap-2 font-mono text-[10px] text-[#5C5C57]">
+          <div className="flex items-center gap-2 min-w-0">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#8C7A5E] shrink-0" />
+            <span className="truncate">Precios oficiales por PostgreSQL · Aprobación humana</span>
+          </div>
+          {contextoSocial?.ref && (
+            <span className="shrink-0 px-1.5 py-0.5 bg-[#111313] text-[#B6A17E] text-[9px] uppercase">
+              {contextoSocial.ref}
+            </span>
+          )}
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#FDFCFA]">

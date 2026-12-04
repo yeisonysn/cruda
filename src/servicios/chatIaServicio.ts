@@ -1,4 +1,35 @@
 let endpointActivoCacheado: string | null = null;
+const CLAVE_REF_SOCIAL = 'cruda_social_ref_v1';
+
+export interface ContextoAtribucionSocial {
+  ref?: string;
+  utmSource?: string;
+  utmContent?: string;
+}
+
+export function obtenerContextoSocial(): ContextoAtribucionSocial | null {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('ref')?.trim();
+    const utmSource = params.get('utm_source')?.trim();
+    const utmContent = params.get('utm_content')?.trim();
+
+    if (ref || utmSource || utmContent) {
+      const contexto: ContextoAtribucionSocial = {
+        ...(ref ? { ref } : {}),
+        ...(utmSource ? { utmSource } : {}),
+        ...(utmContent ? { utmContent } : {}),
+      };
+      sessionStorage.setItem(CLAVE_REF_SOCIAL, JSON.stringify(contexto));
+      return contexto;
+    }
+
+    const guardado = sessionStorage.getItem(CLAVE_REF_SOCIAL);
+    return guardado ? (JSON.parse(guardado) as ContextoAtribucionSocial) : null;
+  } catch {
+    return null;
+  }
+}
 
 async function fetchConTimeout(url: string, cuerpo: unknown, timeoutMs: number): Promise<Response> {
   const controller = new AbortController();
@@ -32,7 +63,11 @@ function extraerTextoRespuesta(datos: unknown, esProxyBackend: boolean): string 
   return 'Recibido.';
 }
 
-export async function enviarMensajeChatIa(chatInput: string, sessionId: string): Promise<string> {
+export async function enviarMensajeChatIa(
+  chatInput: string,
+  sessionId: string,
+  socialRef?: ContextoAtribucionSocial | null
+): Promise<string> {
   const webhookPersonalizado = import.meta.env.VITE_N8N_WEBHOOK_URL;
   const candidatosBase = [
     webhookPersonalizado,
@@ -49,8 +84,8 @@ export async function enviarMensajeChatIa(chatInput: string, sessionId: string):
   for (const url of urlsOrdenadas) {
     const esProxyBackend = url === '/api/ai-chat';
     const payload = esProxyBackend
-      ? { chatInput, sessionId }
-      : { action: 'sendMessage', sessionId, chatInput };
+      ? { chatInput, sessionId, ...(socialRef ? { socialRef } : {}) }
+      : { action: 'sendMessage', sessionId, chatInput, ...(socialRef ? { metadata: socialRef } : {}) };
 
     try {
       const res = await fetchConTimeout(url, payload, 25000);

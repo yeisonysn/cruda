@@ -1,0 +1,159 @@
+{
+  "id": "crudaMktIgMvp003",
+  "name": "CRUDA – Marketing Instagram MVP (Palabra Clave + Handoff ref)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cruda-marketing-instagram",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c3a00001-0000-4000-8000-000000000001",
+      "webhookId": "cruda-marketing-instagram",
+      "name": "Webhook Instagram (Meta / Pruebas)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst texto = String(body.texto || body.message || body.comment_text || '').trim();\nconst textoNorm = texto.toLowerCase();\nconst plataforma = body.plataforma === 'facebook' ? 'facebook' : 'instagram';\nconst usuarioId = String(body.usuario_id || body.sender_id || `anon_${Date.now()}`);\nconst handle = String(body.handle || body.username || '').replace(/^@/, '');\nconst nombreVisible = String(body.nombre || handle || 'Prospecto Social');\nconst contentId = String(body.content_id || body.post_id || 'dm_organico');\nconst skuInteres = String(body.sku_interes || 'CR-001');\nconst tallaInteres = ['S', 'M', 'L'].includes(String(body.talla_interes)) ? String(body.talla_interes) : 'M';\n\nconst palabrasReclamo = ['dañad', 'roto', 'rota', 'garantia', 'garantía', 'reclamo', 'demora', 'estafa', 'queja'];\nconst esReclamo = palabrasReclamo.some((p) => textoNorm.includes(p));\n\nconst palabrasB2B = ['arquitect', 'hotel', 'proyecto', 'interioris', 'mayorista', 'constructora', 'unidades', 'lote'];\nconst esB2B = palabrasB2B.some((p) => textoNorm.includes(p));\n\nconst palabrasComerciales = ['catalogo', 'catálogo', 'precio', 'valor', 'medidas', 'info', 'cotizar', '3d', 'stl', 'envio', 'envío', 'comprar'];\nconst palabraClave = palabrasComerciales.find((p) => textoNorm.includes(p)) || (esB2B ? 'proyecto_b2b' : '');\n\nconst requiereHandoff = !esReclamo && Boolean(palabraClave);\nconst segmento = esB2B ? 'B2B' : 'B2C';\nconst sufijo = Math.random().toString(36).slice(2, 6).toUpperCase();\nconst codigoRef = `${plataforma === 'facebook' ? 'FB' : 'IG'}-${sufijo}`;\n\nconst dominioWeb = $env.CRUDA_WEB_URL || 'https://cruda.vercel.app';\nconst enlaceEstudio3d = `${dominioWeb}/?ref=${codigoRef}&utm_source=${plataforma}&utm_content=${encodeURIComponent(contentId)}#visualizador-3d`;\nconst mensajeWa = encodeURIComponent(`Hola CRUDA, vengo de ${plataforma === 'facebook' ? 'Facebook' : 'Instagram'} interesado en ${skuInteres} (${tallaInteres}). [Ref: ${codigoRef}]`);\nconst enlaceWhatsapp = `https://wa.me/573043895930?text=${mensajeWa}`;\n\nconst destino = esB2B ? 'whatsapp' : 'web_3d';\nconst mensajeDmSugerido = esB2B\n  ? `Hola ${nombreVisible}. En CRUDA trabajamos proyectos arquitectónicos y por volumen en concreto UHPC. Puedes escribirnos directo a WhatsApp para atención de proyecto aquí: ${enlaceWhatsapp}`\n  : `Hola ${nombreVisible}. Gracias por escribir a CRUDA. Puedes explorar nuestras piezas, acabados y medidas en nuestro Estudio 3D aquí: ${enlaceEstudio3d} — o cotizar directo por WhatsApp: ${enlaceWhatsapp}`;\n\nreturn [{\n  json: {\n    plataforma,\n    usuarioId,\n    handle,\n    nombreVisible,\n    contentId,\n    texto,\n    esReclamo,\n    requiereHandoff,\n    palabraClave: palabraClave || 'ninguna',\n    segmento,\n    skuInteres,\n    tallaInteres,\n    codigoRef,\n    destino,\n    resumenContexto: `Origen ${plataforma} (${contentId}). Mensaje: ${texto.slice(0, 140)}`,\n    enlaceEstudio3d,\n    enlaceWhatsapp,\n    mensajeDmSugerido\n  }\n}];"
+      },
+      "id": "c3a00001-0000-4000-8000-000000000002",
+      "name": "Clasificar Intención y Generar ref",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-handoff",
+              "leftValue": "={{ $json.requiereHandoff }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "c3a00001-0000-4000-8000-000000000003",
+      "name": "¿Aplica Handoff Automático?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH lead_upsert AS (\n  INSERT INTO leads_sociales (plataforma, id_usuario_plataforma, handle, nombre_visible, origen_content_id, palabra_clave, segmento, estado)\n  VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, 'handoff_enviado')\n  ON CONFLICT (plataforma, id_usuario_plataforma) DO UPDATE SET\n    handle = COALESCE(NULLIF(EXCLUDED.handle, ''), leads_sociales.handle),\n    origen_content_id = EXCLUDED.origen_content_id,\n    palabra_clave = EXCLUDED.palabra_clave,\n    segmento = EXCLUDED.segmento,\n    estado = 'handoff_enviado',\n    actualizado_en = now()\n  RETURNING id\n)\nINSERT INTO handoffs_sociales (codigo_ref, lead_social_id, plataforma, origen_content_id, sku_interes, talla_interes, segmento, resumen_contexto, destino)\nSELECT $8, id, $1, $5, $9, $10, $7, $11, $12 FROM lead_upsert\nRETURNING id, codigo_ref, destino, creado_en;",
+        "options": {
+          "queryReplacement": "={{ [$json.plataforma, $json.usuarioId, $json.handle, $json.nombreVisible, $json.contentId, $json.palabraClave, $json.segmento, $json.codigoRef, $json.skuInteres, $json.tallaInteres, $json.resumenContexto, $json.destino] }}"
+        }
+      },
+      "id": "c3a00001-0000-4000-8000-000000000004",
+      "name": "Guardar Lead y Handoff en Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "position": [960, 200],
+      "credentials": {
+        "postgres": {
+          "id": "pgCrudaAgente001",
+          "name": "CRUDA Postgres (Agente IA)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, accion: 'handoff_creado', codigo_ref: $('Clasificar Intención y Generar ref').item.json.codigoRef, segmento: $('Clasificar Intención y Generar ref').item.json.segmento, destino: $('Clasificar Intención y Generar ref').item.json.destino, enlace_estudio_3d: $('Clasificar Intención y Generar ref').item.json.enlaceEstudio3d, enlace_whatsapp: $('Clasificar Intención y Generar ref').item.json.enlaceWhatsapp, mensaje_dm_sugerido: $('Clasificar Intención y Generar ref').item.json.mensajeDmSugerido } }}",
+        "options": {}
+      },
+      "id": "c3a00001-0000-4000-8000-000000000005",
+      "name": "Responder Handoff",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, accion: $json.esReclamo ? 'alerta_humana_reclamo' : 'sin_respuesta_automatica', motivo: $json.esReclamo ? 'Posible reclamo o garantía: silencio del bot y revisión humana obligatoria.' : 'Sin palabra clave de campaña: se evita respuesta genérica.' } }}",
+        "options": {}
+      },
+      "id": "c3a00001-0000-4000-8000-000000000006",
+      "name": "Responder Silencio / Revisión Humana",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 420]
+    }
+  ],
+  "connections": {
+    "Webhook Instagram (Meta / Pruebas)": {
+      "main": [
+        [
+          {
+            "node": "Clasificar Intención y Generar ref",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar Intención y Generar ref": {
+      "main": [
+        [
+          {
+            "node": "¿Aplica Handoff Automático?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aplica Handoff Automático?": {
+      "main": [
+        [
+          {
+            "node": "Guardar Lead y Handoff en Postgres",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Silencio / Revisión Humana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Lead y Handoff en Postgres": {
+      "main": [
+        [
+          {
+            "node": "Responder Handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

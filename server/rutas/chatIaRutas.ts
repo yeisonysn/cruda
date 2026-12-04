@@ -27,7 +27,11 @@ function extraerRespuestaN8n(datos: unknown): string {
 }
 
 chatIaRutas.post('/ai-chat', limitadorChat, async (req, res) => {
-  const { chatInput, sessionId } = (req.body || {}) as { chatInput?: string; sessionId?: string };
+  const { chatInput, sessionId, socialRef } = (req.body || {}) as {
+    chatInput?: string;
+    sessionId?: string;
+    socialRef?: { ref?: string; utmSource?: string; utmContent?: string };
+  };
   if (!chatInput || !String(chatInput).trim()) {
     res.status(400).json({ error: 'El mensaje no puede estar vacío.' });
     return;
@@ -53,6 +57,7 @@ chatIaRutas.post('/ai-chat', limitadorChat, async (req, res) => {
         action: 'sendMessage',
         sessionId: sesionLimpia,
         chatInput: String(chatInput).trim(),
+        ...(socialRef ? { metadata: socialRef } : {}),
       }),
       signal: controller.signal,
     }).finally(() => clearTimeout(temporizador));

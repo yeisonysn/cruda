@@ -1,0 +1,116 @@
+{
+  "id": "crudaMktDigest004",
+  "name": "CRUDA – Digest Semanal Marketing ↔ Ventas (PostgreSQL + Gemini)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "c4a00001-0000-4000-8000-000000000001",
+      "name": "Cada Lunes 8:00 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT json_build_object(\n  'atribucion_semanal', COALESCE((SELECT json_agg(t) FROM v_resumen_atribucion_semanal t), '[]'::json),\n  'objeciones_semanales', COALESCE((SELECT json_agg(o) FROM v_objeciones_semanales o), '[]'::json),\n  'productos_promocionables', COALESCE((SELECT json_agg(p) FROM v_semaforo_promocion_productos p), '[]'::json)\n)::text AS digest_json;",
+        "options": {}
+      },
+      "id": "c4a00001-0000-4000-8000-000000000002",
+      "name": "Leer Señales y Atribución (Postgres)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1500,
+      "position": [480, 300],
+      "credentials": {
+        "postgres": {
+          "id": "pgCrudaAgente001",
+          "name": "CRUDA Postgres (Agente IA)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Datos reales de los últimos 7 días en PostgreSQL CRUDA:\n{{ $json.digest_json }}\n\nGenera el Informe Semanal de Retroalimentación Marketing ↔ Ventas en Markdown con:\n1. Resumen ejecutivo de atribución (qué publicaciones/canales trajeron handoffs y cotizaciones reales).\n2. Top objeciones detectadas por Ventas y cómo atacarlas con contenido educativo.\n3. Qué piezas priorizar según el semáforo de taller (prioriza semaforo_taller='disponible').\n4. 5 propuestas de Reels/Posts para Instagram (gancho, guion breve de 20-30s y palabra clave de campaña).\nReglas: tono editorial brutalista CRUDA, cero clichés, prohibido inventar descuentos o prometer plazos fuera de catálogo.",
+        "options": {
+          "systemMessage": "Eres el Director de Marca y Contenido de CRUDA (concreto arquitectónico UHPC, Colombia). Redactas borradores estratégicos para aprobación humana de los fundadores. Nunca inventes métricas que no aparezcan en el JSON recibido; si una tabla viene vacía, indícalo con honestidad y enfoca las 5 propuestas en las piezas disponibles."
+        }
+      },
+      "id": "c4a00001-0000-4000-8000-000000000003",
+      "name": "Generar Digest y 5 Propuestas (IA)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [760, 300]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.35,
+          "maxOutputTokens": 1200
+        }
+      },
+      "id": "c4a00001-0000-4000-8000-000000000004",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [760, 520],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CB5kcLFsUrQ949om",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada Lunes 8:00 AM": {
+      "main": [
+        [
+          {
+            "node": "Leer Señales y Atribución (Postgres)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Señales y Atribución (Postgres)": {
+      "main": [
+        [
+          {
+            "node": "Generar Digest y 5 Propuestas (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generar Digest y 5 Propuestas (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
