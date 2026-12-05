@@ -1,5 +1,12 @@
 import React from 'react';
 import { MessageSquare, ShoppingBag, Sparkles } from 'lucide-react';
+import {
+  FACEBOOK_NOMBRE,
+  FACEBOOK_URL,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+} from '../../compartido/constantes';
+import { IconoFacebook, IconoInstagram } from '../componentes/IconosRedes';
 import { construirEnlaceWhatsapp } from '../utilidades/formato';
 
 interface PropiedadesEncabezado {
@@ -45,6 +52,29 @@ export const Encabezado: React.FC<PropiedadesEncabezado> = ({
         </nav>
 
         <div className="flex items-center gap-2.5">
+          <div className="hidden lg:flex items-center gap-1.5 mr-1">
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Instagram oficial ${INSTAGRAM_HANDLE}`}
+              title={`Instagram ${INSTAGRAM_HANDLE}`}
+              className="w-8 h-8 border border-[#292B2B] hover:border-[#B6A17E] bg-[#141718] text-[#A7A7A2] hover:text-[#B6A17E] flex items-center justify-center transition-colors"
+            >
+              <IconoInstagram className="w-3.5 h-3.5" />
+            </a>
+            <a
+              href={FACEBOOK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Facebook oficial ${FACEBOOK_NOMBRE}`}
+              title={`Facebook ${FACEBOOK_NOMBRE}`}
+              className="w-8 h-8 border border-[#292B2B] hover:border-[#B6A17E] bg-[#141718] text-[#A7A7A2] hover:text-[#B6A17E] flex items-center justify-center transition-colors"
+            >
+              <IconoFacebook className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
           <button
             type="button"
             onClick={alAbrirChatIa}

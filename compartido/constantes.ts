@@ -1,5 +1,9 @@
 export const TELEFONO_WHATSAPP = '573043895930';
 export const CORREO_CONTACTO = 'crudacrd@gmail.com';
+export const INSTAGRAM_HANDLE = '@crudacol';
+export const INSTAGRAM_URL = 'https://www.instagram.com/crudacol/';
+export const FACEBOOK_NOMBRE = 'Cruda Col';
+export const FACEBOOK_URL = 'https://www.facebook.com/1478627868667191';
 export const ID_TIENDA_PRINCIPAL = 'store_cruda_main';
 export const UMBRAL_ENVIO_GRATIS_COP = 450000;
 export const TASA_IVA = 0.19;

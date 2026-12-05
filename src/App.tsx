@@ -16,6 +16,7 @@ import { Encabezado } from './secciones/Encabezado';
 import { FabricacionSeccion } from './secciones/FabricacionSeccion';
 import { PiePagina } from './secciones/PiePagina';
 import { PortadaHero } from './secciones/PortadaHero';
+import { RedesSeccion } from './secciones/RedesSeccion';
 import type { ArticuloPersonalizadoLab } from './tipos/tienda';
 import { Laboratorio3D } from './visor3d/Laboratorio3D';
 
@@ -96,6 +97,7 @@ export function App() {
           />
 
           <FabricacionSeccion />
+          <RedesSeccion />
           <ContactoSeccion />
         </main>
 

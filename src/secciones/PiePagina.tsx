@@ -1,5 +1,12 @@
 import React from 'react';
-import { CORREO_CONTACTO } from '../../compartido/constantes';
+import {
+  CORREO_CONTACTO,
+  FACEBOOK_NOMBRE,
+  FACEBOOK_URL,
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+} from '../../compartido/constantes';
+import { IconoFacebook, IconoInstagram } from '../componentes/IconosRedes';
 
 interface PropiedadesPiePagina {
   alAbrirRastreo: () => void;
@@ -33,6 +40,24 @@ export const PiePagina: React.FC<PropiedadesPiePagina> = ({ alAbrirRastreo, alAb
             className="hover:text-[#F1F0EB] lowercase tracking-normal font-mono transition-colors"
           >
             {CORREO_CONTACTO}
+          </a>
+          <a
+            href={INSTAGRAM_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#F1F0EB] hover:text-[#B6A17E] lowercase tracking-normal font-mono transition-colors"
+          >
+            <IconoInstagram className="w-3.5 h-3.5 text-[#B6A17E]" />
+            <span>{INSTAGRAM_HANDLE}</span>
+          </a>
+          <a
+            href={FACEBOOK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[#F1F0EB] hover:text-[#B6A17E] normal-case tracking-normal font-mono transition-colors"
+          >
+            <IconoFacebook className="w-3.5 h-3.5 text-[#B6A17E]" />
+            <span>{FACEBOOK_NOMBRE}</span>
           </a>
           <button
             type="button"
